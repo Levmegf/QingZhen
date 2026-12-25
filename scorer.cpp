@@ -140,3 +140,23 @@ extern "C" double scoreRGB(const unsigned char* ref,const unsigned char* out,int
     double v=s*(2.326765642916932+s*(-.020884521182843837+6.248496625763138e-5*s));
     return v>0?100-10*pow(v,.6276336467831387):100;
 }
+
+// Map all channels (including RGB beneath transparent pixels) to a sorted palette.
+#include <unordered_map>
+extern "C" int paletteIndices(const unsigned char *src, unsigned count, int channels,
+        const unsigned char *palette, unsigned colors, unsigned char *out) {
+    if((channels!=3 && channels!=4) || colors>256 || !colors)return 0;
+    auto key=[channels](const unsigned char *p){
+        unsigned v=0;
+        for(int j=0;j<channels;j++)v=(v<<8)|p[j];
+        return v;
+    };
+    unordered_map<unsigned,unsigned char> table;
+    for(unsigned i=0;i<colors;i++)table[key(palette+i*channels)]=i;
+    for(unsigned i=0;i<count;i++){
+        auto pos=table.find(key(src+i*channels));
+        if(pos==table.end())return 0;
+        out[i]=pos->second;
+    }
+    return 1;
+}

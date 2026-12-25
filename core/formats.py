@@ -162,23 +162,21 @@ def exact_palette(data,im):
     if im.mode not in ('RGB','RGBA') or not simple(data,im):return None
     colors=im.getcolors(256)
     if not colors:return None
-    import numpy as np
-    colors=[c for _,c in colors]
-    rgba=im.mode=='RGBA'
-    keys=np.array([int.from_bytes(bytes(c),'big') for c in colors],dtype=np.uint32)
-    order=keys.argsort()
+    import ctypes as c
+    from pathlib import Path
+    colors=sorted(v for _,v in colors)
+    palette=b''.join(map(bytes,colors))
+    convert=c.CDLL(str(Path(__file__).with_name('score.dylib'))).paletteIndices
+    convert.argtypes=(c.c_char_p,c.c_uint,c.c_int,c.c_char_p,c.c_uint,c.c_void_p)
     idx=Image.new('P',im.size)
     for y in range(0,im.height,128):
         tile=im.crop((0,y,im.width,min(y+128,im.height)))
-        pixels=np.asarray(tile)
-        val=pixels[:,:,0].astype(np.uint32)
-        for channel in range(1,len(im.getbands())):
-            val<<=8
-            val|=pixels[:,:,channel]
-        values=np.searchsorted(keys[order],val).astype('uint8')
-        idx.paste(Image.frombytes('P',tile.size,values.tobytes()),(0,y))
-    idx.putpalette(bytes(v for j in order for v in colors[j][:3]))
-    if rgba:idx.info['transparency']=bytes(colors[j][3] for j in order)
+        n=tile.width*tile.height
+        buf=(c.c_ubyte*n)()
+        if not convert(tile.tobytes(),n,len(im.getbands()),palette,len(colors),buf):return
+        idx.paste(Image.frombytes('P',tile.size,bytes(buf)),(0,y))
+    idx.putpalette(bytes(v for color in colors for v in color[:3]))
+    if im.mode=='RGBA':idx.info['transparency']=bytes(color[3] for color in colors)
     result=repack(data,idx,True)
     if len(result)<len(data) and Image.open(BytesIO(result)).convert(im.mode).tobytes()==im.tobytes():
         return result

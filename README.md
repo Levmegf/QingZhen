@@ -1,4 +1,4 @@
-# 轻帧 1.9 · Apple Silicon Mac
+# 轻帧 2.0 · Apple Silicon Mac
 
 ## 使用
 

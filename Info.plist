@@ -4,10 +4,10 @@
 <key>CFBundleName</key><string>轻帧</string>
 <key>CFBundleDisplayName</key><string>轻帧</string>
 <key>CFBundleExecutable</key><string>QingFrame</string>
-<key>CFBundleIdentifier</key><string>local.qingframe.photo.v19</string>
+<key>CFBundleIdentifier</key><string>local.qingframe.photo.v20</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.9</string>
-<key>CFBundleVersion</key><string>19</string>
+<key>CFBundleShortVersionString</key><string>2.0</string>
+<key>CFBundleVersion</key><string>20</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
