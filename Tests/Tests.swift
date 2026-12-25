@@ -6,6 +6,22 @@ func testStart(_ c:Controller) {
     let env=ProcessInfo.processInfo.environment
     guard let source=env["QF_TEST_INPUT"],let dest=env["QF_TEST_EXPORT"] else{return}
     let m=c.model
+    func verifyExport(){
+        guard let folder=c.last,
+              let data=try? Data(contentsOf:folder.appendingPathComponent("压缩报告.json")),
+              let report=try? JSONSerialization.jsonObject(with:data) as? Obj,
+              let failures=report["failed"] as? [String],failures.isEmpty,
+              let files=report["files"] as? [Obj],files.count==m.stats.selected,!files.isEmpty
+        else{fatalError("Missing or incomplete export")}
+        for row in files {
+            let file=folder.appendingPathComponent(row["file"] as! String)
+            let bytes=try! Data(contentsOf:file)
+            assert(bytes.count==row["bytes"] as? Int)
+            if let cap=row["cap"] as? Int{assert(bytes.count<=cap)}
+            if let hash=row["sourceSHA256"] as? String{assert(Preflight.digest(bytes)==hash)}
+        }
+        print("files verified",files.count)
+    }
     func shot(_ name:String){
         let w=c.window.attachedSheet ?? c.window!
         let wid=CGWindowID(w.windowNumber)
@@ -145,6 +161,7 @@ func testStart(_ c:Controller) {
                 later(1.2){shot("burst");later(2.0){
                     m.save()
                     wait({!m.saving}){
+                verifyExport()
                         print("export",c.last?.path ?? "-")
                         fflush(stdout);c.verified.removeAll();NSApp.terminate(nil)
                     }
@@ -213,6 +230,7 @@ func testStart(_ c:Controller) {
             step{m.detail=nil}
             step{m.save()}
             step{wait({!m.saving}){
+                verifyExport()
                 print("results",m.stats.ready,m.stats.selected,m.stats.errors,c.last?.path ?? "-")
                 fflush(stdout);c.verified.removeAll();NSApp.terminate(nil)
             }}

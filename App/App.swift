@@ -436,7 +436,10 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         panel.canChooseDirectories=true;panel.canChooseFiles=false;panel.canCreateDirectories=true;panel.prompt="导出到此处"
         panel.message="将在所选位置新建「轻帧导出」文件夹，保留原有目录结构。"
         let args=latestArgs
-        func export(_ parent:URL){
+        func export(_ selected:URL){
+            // Normalize the root before joining relative paths. Keep the
+            // component-boundary check on every destination.
+            let parent=selected.standardizedFileURL
             self.saving=true;self.event("saving")
             DispatchQueue.global(qos:.userInitiated).async {
                 var folder=parent.appendingPathComponent("轻帧导出")
