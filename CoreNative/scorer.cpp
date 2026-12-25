@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Pacidus py-ssimulacra2 and JPEG XL. See core/SSIMULACRA2-LICENSE
+// and Licenses/libjxl/LICENSE. Local implementation uses Apple Silicon NEON.
 // Native RGB patch scorer compatible with ssimulacra2 0.3.0 (see core/SSIMULACRA2-LICENSE).
 #include <algorithm>
 #include <arm_neon.h>

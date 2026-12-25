@@ -1,0 +1,4 @@
+-r requirements.txt
+numpy==2.3.5
+scipy==1.17.1
+ssimulacra2==0.3.0

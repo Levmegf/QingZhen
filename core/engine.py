@@ -2,7 +2,7 @@
 from io import BytesIO
 from PIL import Image
 import pyjpegli
-import turbojpeg
+import jpeg_transform
 import math,ctypes,re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
@@ -68,7 +68,7 @@ def reattach(data, parts):
 def lossless(data,src,parts,cap=0):
     results=[data]
     for progressive in (False,True):
-        b=turbojpeg.transform(data, optimize=True, progressive=progressive, copynone=True)
+        b=jpeg_transform.transform(data, progressive)
         b=reattach(b,parts)
         if len(b)<len(results[-1]) and (not cap or len(b)<=cap) and metadata(b)==parts:
             out=read(b)

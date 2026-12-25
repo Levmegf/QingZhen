@@ -1,0 +1,16 @@
+QingZhen (轻帧)
+Copyright (c) 2026 Levmegf and QingZhen contributors
+Original project files are released under the MIT License (LICENSE).
+
+The perceptual scorer and constants in CoreNative/scorer.cpp and
+CoreNative/weights.h adapt SSIMULACRA2. Retain both BSD-3-Clause notices.
+Copyright (c) 2025, Pacidus. All rights reserved.
+Copyright (c) the JPEG XL Project Authors. All rights reserved.
+See core/SSIMULACRA2-LICENSE, Licenses/libjxl/LICENSE and Licenses/libjxl/PATENTS.
+Changes include a native RGB interface, double-precision NEON processing
+and tiled scoring. These changes are not endorsements by upstream authors.
+
+This software is based in part on the work of the Independent JPEG Group.
+The local build uses libjpeg-turbo. See Licenses/libjpeg-turbo for notices.
+This repository distributes source code, not a Python or codec runtime.
+THIRD_PARTY.md explains separate terms for local build inputs.

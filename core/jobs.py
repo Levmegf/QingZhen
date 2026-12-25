@@ -142,7 +142,7 @@ def solve(job,options,root,group=None,parallel=False):
                 else:
                     variants=[data]
                     for pg in (False,True):
-                        temp=reattach(turbojpeg.transform(data,optimize=True,progressive=pg,copynone=True),parts)
+                        temp=reattach(jpeg_transform.transform(data, pg),parts)
                         out=Image.open(BytesIO(temp))
                         if out.mode==im.mode and out.size==im.size and out.tobytes()==im.tobytes() and metadata(temp)==parts:
                             variants.append(temp)

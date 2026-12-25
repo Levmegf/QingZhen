@@ -1,5 +1,5 @@
 import AppKit
-let img=NSImage(contentsOfFile:"ui/logo.svg")!
+let img=NSImage(contentsOfFile:"App/ui/logo.svg")!
 let path=CommandLine.arguments[1]
 try FileManager.default.createDirectory(atPath:path,withIntermediateDirectories:true)
 for base in [16,32,128,256,512] {

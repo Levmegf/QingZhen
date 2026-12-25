@@ -1,4 +1,8 @@
-# 轻帧 2.0 · Apple Silicon Mac
+# 轻帧 QingZhen 2.0.1 · Apple Silicon Mac
+
+在本机批量调整 JPEG、HEIC、PNG、WebP 照片。按文件大小自动匹配压缩方案，支持逐张裁剪、尺寸调整和导出前对比。
+
+**本次发布仅含源码。** 项目原创部分采用 [MIT](LICENSE)，允许商业使用和闭源再发布，须保留版权和许可声明。评分代码、依赖和编解码库另有授权条件，详见 [NOTICE](NOTICE) 和 [第三方清单](THIRD_PARTY.md)。[从源码构建](#源码构建) 前请先阅读二进制分发限制。
 
 ## 使用
 
@@ -115,7 +119,7 @@ JPEG 与 PNG 有多个候选时，原生 C++ 评分模块直接从最多五个�
 
 ## 复测 JPEG
 
-以下工具评估完整搜索。要对比快速匹配与完整搜索，可在菜单中切换后对同一批图片分别处理。在源码目录中用应用内 runtime 的 bin/python3.12 运行 `-IB compare_jpeg.py 照片.jpg`，传入大于 1 MB 的普通 RGB JPEG。默认比较相同的 1 MB、500 KB 与 200 KB 上限。添加 `--strict` 后，新版改用旧版实际输出的字节数为上限。输出 CSV。复核点选自上边缘和下边缘各三处 256 × 256 像素的区域，与选方案的五个取样中心不同，小图可能有部分重叠。只评估重编码路径，已达标的目标会跳过。
+以下工具评估完整搜索。要对比快速匹配与完整搜索，可在菜单中切换后对同一批图片分别处理。在下方开发环境运行 `.venv/bin/python -IB Tests/compare_jpeg.py 照片.jpg`，传入大于 1 MB 的普通 RGB JPEG。默认比较相同的 1 MB、500 KB 与 200 KB 上限。添加 `--strict` 后，新版改用旧版实际输出的字节数为上限。输出 CSV。复核点选自上边缘和下边缘各三处 256 × 256 像素的区域，与选方案的五个取样中心不同，小图可能有部分重叠。只评估重编码路径，已达标的目标会跳过。
 
 ## 启动与保护
 
@@ -123,16 +127,40 @@ JPEG 与 PNG 有多个候选时，原生 C++ 评分模块直接从最多五个�
 
 ## 源码构建
 
-本版使用 Swift 6.4、macOS 27 SDK 和 Command Line Tools 和独立的 arm64 CPython 3.12（使用 python-build-standalone 的独立可重定位发行版）。最简洁的重建方法是利用提供的应用包内置 runtime。将程序目录 Contents/Resources/runtime 复制为源码目录旁的 build/runtime，然后App 包含 Swift 界面和预检，CoreNative 包含 C++ 与 Metal 代码，core 包含编码调度，Scripts 放置打包校验工具，Tests 放置回归用例。源码包带有适用于本机的原生模块。修改原生代码后执行 `bash CoreNative/scorer.sh core/score.dylib` 与 `bash CoreNative/metal.sh core/metal.dylib`。
+目标为 Apple Silicon、macOS 14 及以上。请准备 Xcode Command Line Tools、可重定位的 arm64 CPython 3.12 和 [uv](https://github.com/astral-sh/uv)。本机测试使用 Swift 6.4 和 macOS 27 SDK。构建过程会新编译 C++ 和 Metal 模块，无需旧版应用。
 
-开发用完整 Python 3.12 环境安装 requirements.txt 后运行 `python3.12 -IB Tests/verify.py` 及 `python3.12 -IB Tests/compare_jpeg.py --strict 照片.jpg`，去掉 --strict 即普通复核。运行时精简包不含这些测试用科学库。用内置 Python 执行 Tests 下的 verify_series.py、verify_batch.py、verify_speed.py、verify_guard.py、verify_crop.py、verify_runtime.py、verify_warm.py，第一参数为应用内 Resources/core 目录。verify_speed.py 可增加 --metal 强制要求 GPU。verify_csv.py 依次接收 Resources 目录、输出 CSV 与旧批次清单，需保留对应的 jobs.json、测试输入与旧输出。
+1. 从 [libjpeg-turbo 3.0.4 官方发布页](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.0.4) 获取 macOS 通用版 `libjpeg-turbo-3.0.4.dmg`，校验 SHA-256 为 `1c9a878875b6d64d9e6135e5c64eb0bb29c56f563779445006e367bc05c554f9`。使用默认安装位置，或将 `QF_TURBOJPEG` 设为该包中原始通用库的绝对路径。构建还会校验库文件摘要。
+2. 在全新源码目录运行下列命令。锁文件仅适用于上述平台。更换依赖时请使用新的空目录，避免混入旧文件。
 
-没有现成运行环境时，可在独立可重定位 Python 3.12 标准环境安装 requirements.txt，构建会自动调用 Scripts/pack.py。可用 QF_RUNTIME 指定已准备好的运行环境目录。默认构建为本机临时签名。Tests/Tests.swift 仅在 qa 构建编译，测试输入使用独立样本。Scripts/check_release.sh 支持本地检查与 --distribution 分发门禁。正式签名及公证留待发布阶段。
+```bash
+uv python install 3.12
+export QF_PYTHON="$(uv python find --managed-python 3.12)"
+export QF_TURBOJPEG="${QF_TURBOJPEG:-/opt/libjpeg-turbo/lib/libturbojpeg.dylib}"
+"$QF_PYTHON" -m pip install --only-binary=:all: --require-hashes --no-deps --no-compile \
+    --target .build/deps -r requirements-macos-arm64.lock
+./build.sh .build/local release
+open .build/local/轻帧.app
+```
 
-## 第三方项目
+默认使用本机临时签名。构建会检查资源清单、第三方声明和本地签名。可用 `bash Scripts/check_release.sh .build/local/轻帧.app` 复查。HEIC 预编译依赖含 GPL 和 LGPL 组件，尚未准备二进制再分发所需的对应源码等材料。`--distribution` 会阻止发布应用包。`--notarization` 单独核验正式签名和公证。
 
-- 控件图标由系统 SF Symbols 提供。山景插画由 SwiftUI Canvas 绘制，应用图标为自绘 SVG。
-- [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo)、[TurboJPEG Python](https://github.com/Dobatymo/turbojpeg-python)、[JPEGli](https://github.com/google/jpegli)、[pyjpegli](https://github.com/Maksim-Burtsev/pyjpegli)。
-- [pillow-heif](https://github.com/bigcat88/pillow_heif)、[libheif](https://github.com/strukturag/libheif)、[x265](https://www.videolan.org/developers/x265.html)、[libde265](https://github.com/strukturag/libde265)。
-- [Pillow](https://github.com/python-pillow/Pillow)、[NumPy](https://numpy.org/)、[SciPy](https://scipy.org/)、[SSIMULACRA2 Python 实现](https://github.com/Pacidus/py-ssimulacra2)、[Python](https://www.python.org/)。
-- Python 运行环境与依赖包的原有许可见应用包 Contents/Resources/runtime 下的 Licenses 目录及 Resources/THIRD_PARTY.md。本构建供本机试用，公开分发前需要另行审核依赖许可与 macOS 签名公证流程。
+## 开发与回归
+
+Swift 界面和预检位于 App，原生实现位于 CoreNative，编码调度位于 core，打包工具位于 Scripts。以下命令沿用上方构建环境。测试环境中的科学计算库不会打入应用。
+
+```bash
+"$QF_PYTHON" -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+bash CoreNative/scorer.sh core/score.dylib
+bash CoreNative/metal.sh core/metal.dylib
+.venv/bin/python -IB Tests/verify.py
+.venv/bin/python -IB Tests/verify_jpeg.py
+# 将照片路径替换为本机测试样本
+.venv/bin/python -IB Tests/compare_jpeg.py --strict 照片.jpg
+r=.build/local/轻帧.app/Contents/Resources
+for test in runtime crop batch series guard speed warm; do
+    "$r/runtime/bin/python3.12" -IB "Tests/verify_$test.py" "$r/core" || break
+done
+```
+
+verify_speed.py 可附加 `--metal` 强制验证 GPU 路径。verify_csv.py 依次接收 Resources 目录、输出 CSV 与旧批次清单，依赖本机已有的 jobs.json、输入与旧输出。应用交互测试由 `./build.sh .build/qa qa` 编译。发布前在 Git 工作区运行 `"$QF_PYTHON" -IB Scripts/check_source.py HEAD` 检查待发布提交。参见[贡献指南](CONTRIBUTING.md)。

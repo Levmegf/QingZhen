@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Derived from Pacidus py-ssimulacra2 and JPEG XL. See core/SSIMULACRA2-LICENSE
+// and Licenses/libjxl/LICENSE. Local implementation uses Apple Silicon NEON.
 // SSIMULACRA2 0.3.0 constants. See core/SSIMULACRA2-LICENSE.
 constexpr double weight[] = {
     0.0, 0.0007376606707406586, 0.0, 0.0, 0.0007793481682867309, 0.0,

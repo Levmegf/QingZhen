@@ -1,5 +1,6 @@
 import sys,sysconfig,shutil,os,zipfile
 from pathlib import Path
+if sys.version_info[:2] != (3,12):raise SystemExit('Use standalone CPython 3.12')
 src=Path(sysconfig.get_path('stdlib'))
 root=Path(sys.argv[1]).resolve()
 lib=root/'lib'/'python3.12'
@@ -16,15 +17,4 @@ with zipfile.ZipFile(root/'lib/python312.zip','w',compression=zipfile.ZIP_DEFLAT
             if f.endswith(('.py','.txt')):
                 path=Path(folder)/f;z.write(path,path.relative_to(src))
 shutil.copytree(src/'lib-dynload',lib/'lib-dynload',ignore=shutil.ignore_patterns('_test*','_tkinter*','_sqlite*','_ssl*','_curses*','_hashlib*','_dbm*'),dirs_exist_ok=True)
-for name in ['numpy','PIL','numpy-*.dist-info','pillow-*.dist-info','scipy','scipy-*.dist-info','ssimulacra2','ssimulacra2-*.dist-info','pyjpegli*','pillow_heif*','_pillow_heif*','turbojpeg*']:
-    for loc in [src/'site-packages',*[Path(base) for base in sys.argv[2:]]]:
-        for package in loc.glob(name):
-            if package.name=='scipy':
-                for p in package.iterdir():
-                    if not p.is_dir() or p.name in ['.dylibs','_lib','special','ndimage']:
-                        dest=sp/'scipy'/p.name;dest.parent.mkdir(exist_ok=True)
-                        if p.is_dir():shutil.copytree(p,dest,ignore=ignore,dirs_exist_ok=True)
-                        else:shutil.copy2(p,dest)
-            elif package.is_dir():shutil.copytree(package,sp/package.name,ignore=ignore,dirs_exist_ok=True)
-            else:shutil.copy2(package,sp/package.name)
 shutil.copy2(src/'LICENSE.txt',root/'Python-LICENSE.txt')
