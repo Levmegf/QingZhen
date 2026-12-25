@@ -21,7 +21,7 @@ def inspect(data,im):
     if im.format=='HEIF':
         info=im.info
         check(info.get('bit_depth')==8 and not any(info.get(k) for k in ('aux','depth_images','metadata')) and
-              info.get('nclx_profile',{}).get('transfer_characteristics') not in (16,18),
+              (info.get('nclx_profile') or {}).get('transfer_characteristics') not in (16,18),
               '高位深、HDR、景深或附加图层无法完整保留，已停止重编码')
         check(not any(tag in data for tag in (b'jumb',b'c2pa',b'GainMap',b'hdrgm:',b'auxC',b'moov')),'HEIC 包含增益图、签名或附加内容，已跳过')
         original=ph.open_heif(data).info

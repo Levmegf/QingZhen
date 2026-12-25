@@ -21,7 +21,7 @@ struct Photo: Identifiable {
         case "edited":return "已调整"
         case "lossless":return "无损优化"
         case "lossy":return "有损压缩"
-        case "error":return "未通过"
+        case "error":return data["category"] as? String ?? "未通过"
         case "stop":return "已停止"
         default:return data["stage"] as? String ?? "待处理"
         }
@@ -104,6 +104,7 @@ struct Constraints:Equatable {
     var mode:CompressionMode = .automatic
     var fullSearch=false
     var reuse=true
+    var sampleGuard=false
     var canReuse:Bool{reuse && !fullSearch && mode != .lossless && (mode == .automatic || byBand || (low ?? 0)==0)}
     var grouped=false
     var bands=SizeBand.saved ?? SizeBand.standard
@@ -220,7 +221,7 @@ final class Model:ObservableObject {
     var messageID=0
     var positions=[String:Int]()
     var processed:Constraints?
-    var changed:Bool{finished && (activeFrames != processedFrames || settings.mode != processed?.mode || (settings.mode == .automatic && (settings.fullSearch != processed?.fullSearch || settings.canReuse != processed?.canReuse)) || (settings.mode == .manual && settings != processed))}
+    var changed:Bool{finished && (activeFrames != processedFrames || settings.mode != processed?.mode || (settings.mode == .automatic && (settings.fullSearch != processed?.fullSearch || settings.canReuse != processed?.canReuse || settings.sampleGuard != processed?.sampleGuard)) || (settings.mode == .manual && settings != processed))}
     var locked:Bool{busy || reading || saving}
     var stats:Summary{Summary(rows)}
     func notify(_ message:String){

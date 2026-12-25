@@ -35,6 +35,15 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
     let preview=SessionFiles()
     var busy=false, importing=false, saving=false,ready=false,paused=false,cancelled=false
     var early=[URL]()
+    var checkSampleItem:NSMenuItem?
+    private let memoryEvents=DispatchSource.makeMemoryPressureSource(eventMask:[.normal,.warning,.critical],queue:.main)
+    private var pressure=false
+    private func updatePressure(){
+        guard busy,let dir=preview.folder else{return}
+        let flag=dir.appendingPathComponent("pressure")
+        if pressure{_ = fs.createFile(atPath:flag.path,contents:nil)}
+        else if fs.fileExists(atPath:flag.path){try? fs.removeItem(at:flag)}
+    }
     var runner:Process?
     private var warm:Worker?
     private func retire(){
@@ -79,6 +88,12 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
     func applicationDidFinishLaunching(_ note:Notification) {
         do {try fs.createDirectory(at:session,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])}
         catch{NSApp.terminate(nil);return}
+        memoryEvents.setEventHandler{[weak self] in
+            guard let self else{return}
+            self.pressure = !self.memoryEvents.data.contains(.normal)
+            self.updatePressure()
+        }
+        memoryEvents.resume()
         let menu=NSMenu()
         func sub(_ name:String)->NSMenu{let item=NSMenuItem();menu.addItem(item);let m=NSMenu(title:name);item.submenu=m;return m}
         let app=sub("轻帧")
@@ -101,6 +116,8 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         compression.addItem(.separator())
         reuseItem=compression.addItem(withTitle:"按文件名与体积分组加速",action:#selector(toggleReuse(_:)),keyEquivalent:"")
         reuseItem.target=self
+        checkSampleItem=compression.addItem(withTitle:"复用前抽检画面",action:#selector(toggleSample(_:)),keyEquivalent:"")
+        checkSampleItem?.target=self
         let threads=NSMenu(title:"同时处理")
         compression.addItem(withTitle:"同时处理",action:nil,keyEquivalent:"").submenu=threads
         for count in [0,3,4,6]{
@@ -185,6 +202,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         window?.toolbar?.validateVisibleItems()
     }
     func updateSearchMenu(){
+        checkSampleItem?.state=model.settings.sampleGuard ? .on:.off
         reuseItem?.state=model.settings.reuse ? .on:.off
         for item in workersItems{item.state=requestedWorkers==item.tag ? .on:.off}
         for item in searchItems {item.state=(item.tag==1)==model.settings.fullSearch ? .on:.off}
@@ -195,6 +213,12 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         UserDefaults.standard.set(item.tag,forKey:"workerLimit")
         updateSearchMenu()
         model.notify(item.tag==0 ? "根据处理器和内存自动分配":"同时处理 · "+item.title)
+    }
+    @objc func toggleSample(_ item:NSMenuItem){
+        guard !model.locked else{return}
+        model.settings.sampleGuard.toggle()
+        updateSearchMenu()
+        model.notify(model.settings.sampleGuard ? "文件名分组时，差异大的照片会独立匹配":"已关闭分组画面抽检")
     }
     @objc func toggleReuse(_ item:NSMenuItem){
         guard !model.locked else{model.notify("任务结束后可修改复用设置");return}
@@ -316,6 +340,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         let dir=ready?.directory ?? session.appendingPathComponent(UUID().uuidString)
         var cfg=settings.config
         if settings.mode != .lossless{cfg["fullSearch"]=settings.fullSearch}
+        cfg["sampleGuard"]=settings.sampleGuard
         cfg["reuse"]=settings.canReuse
         cfg["workers"]=requestedWorkers
         latestArgs=cfg
@@ -333,6 +358,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         preview.folder=dir
         do {
             try fs.createDirectory(at:dir,withIntermediateDirectories:false)
+            updatePressure()
             let options=cfg
             DispatchQueue.global(qos:.userInitiated).async {
                 var pending=[Obj]()

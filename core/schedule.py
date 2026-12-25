@@ -20,7 +20,7 @@ def weight(fmt,pixels,limit):
         return 8*pixels+13_000_000
     return pixels*{'JPEG':6,'HEIF':10,'WEBP':8,'PNG':1}.get(fmt,1)
 
-def dispatch(queue,slots,capacity,submit):
+def dispatch(queue,slots,capacity,submit,pressure=lambda:False):
     # FIFO within each format. Both matching mechanisms are format-local.
     lines={}
     for (mem,cost,fmt),job in queue:
@@ -30,6 +30,8 @@ def dispatch(queue,slots,capacity,submit):
     live=heif=0
     while lines or running:
         while lines and len(running)<slots:
+            stressed=pressure()
+            if stressed and running:break
             # Keep a heavy HEVC encoder busy alongside single-threaded work.
             # Fill all lanes when there is only HEIC left.
             eligible=[k for k,q in lines.items() if not running or live+q[0][0]<=capacity]

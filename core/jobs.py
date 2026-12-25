@@ -4,7 +4,7 @@ import sys,json,zlib,struct,os,threading,concurrent.futures as cf
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from engine import *
 from PIL import ImageFile
-import schedule,png_gpu,formats,geometry,batch,sequences,lanes,time
+import quality,schedule,png_gpu,formats,geometry,batch,sequences,lanes,time
 ImageFile.LOAD_TRUNCATED_IMAGES=False
 guard=threading.Lock()
 def send(**kw):
@@ -50,10 +50,10 @@ def solve(job,options,root,group=None,parallel=False):
     publish=None
     metrics=None
     named=getattr(group,"named",False)
-    plan=None
+    plan=sample=im=None;data=None
     def getplan():
         progress('按文件名分组',16)
-        return group.plan_for(i,im,cap,fields['meta'],job['position'])
+        return group.plan_for(i,im,cap,fields['meta'],job['position'],sample)
     last=0
     progress_lock=threading.Lock()
     def progress(text,n):
@@ -103,6 +103,8 @@ def solve(job,options,root,group=None,parallel=False):
             check(g or not cap or len(parts)<cap,f'仅元数据就占 {len(parts):,} 字节，已超过可用空间。请调高上限。')
         else: fields['meta']=sum(len(im.info.get(k) or b'') for k in formats.KEYS)
         im.load()
+        guard=options.get('sampleGuard',False)
+        if named and guard and not g:sample=quality.sample(im)
         if named and not g and im.mode in ('RGB','RGBA','L','LA'):
             plan=getplan()
         kind='copy'; chosen=data
@@ -151,14 +153,26 @@ def solve(job,options,root,group=None,parallel=False):
             if fmt in ('PNG','JPEG'):check(min(im.size)>=8,'短边不足 8 像素，请放宽上限。')
             if fmt=='JPEG':check(im.mode=='RGB','灰度图仅做无损优化，无法满足区间')
             recipe=None
+            attempted=[]
+            fields.update(matchMode='filename' if named else 'visual' if group else 'independent',
+                          reused=False,reuseFallback=False,attempted=attempted)
+            if fast and (not named or guard):
+                sample=sample or quality.sample(im)
+                if sample['text']:fields.update(contentType='text')
             if named:
                 recipe=plan or getplan()
+                fields['groupIndex']=recipe['index']
+                if guard and job['position']!=recipe['index'] and (not recipe.get('sample') or
+                       not quality.compatible(sample,recipe['sample'])):
+                    fields.update(reuseFallback=True,fallbackReason='画面抽检差异较大，已独立匹配')
+                    recipe=None
+                elif not guard and quality.sample(im)['text']:
+                    fields.update(contentType='text')
             elif group is not None:
                 progress('比对相似照片',18)
                 try:signature=batch.fingerprint(im,cap-fields['meta'])
                 except Exception:signature=None  # Matching is optional, never bypass normal checks.
                 recipe=group.match(i,signature,job['position'],progress)
-            attempted=[]
             def tick(m):
                 attempted.append(m)
                 progress('匹配方案 '+str(len(attempted)) if fast else '比较方案 %d / %d'%(len(attempted),len(METHODS)),22+9*(len(attempted)-1))
@@ -166,12 +180,13 @@ def solve(job,options,root,group=None,parallel=False):
                 if fmt=='JPEG':
                     return select(candidates(im,parts,cap,minimum=low,progress=tick if not hint else None,
                         fast=fast,parallel=parallel and not hint and im.width*im.height<=10_000_000,recipe=hint))
+                if not hint:attempted.append({'PNG':'PNG','HEIF':'HEVC','WEBP':'WebP'}[fmt])
                 if png:return formats.search_png(data,im,cap,low,progress,fast,hint)
                 return formats.search_codec(im,cap,low,progress,fast,hint['q'] if hint else None)
             best=None
-            if named:
+            if named and recipe:
                 progress('按组压缩',26)
-                if fmt=='JPEG':attempted.append(recipe['engine'])
+                attempted.append(recipe['engine'])
                 start=time.monotonic_ns()
                 cpu=time.thread_time_ns()
                 try:best=sequences.compress(im,data,parts,cap,recipe,progress)
@@ -187,7 +202,7 @@ def solve(job,options,root,group=None,parallel=False):
                     progress('重新匹配方案',28)
             elif recipe:
                 progress('复用相似方案',24)
-                if fmt=='JPEG':attempted.append(recipe['engine'])
+                attempted.append(recipe['engine'])
                 try:
                     trial=search_frame(recipe)
                     if batch.acceptable(trial,recipe,cap):
@@ -198,7 +213,7 @@ def solve(job,options,root,group=None,parallel=False):
                     fields['reuseFallback']=True
                     progress('重新匹配方案',28)
             if best is None:best=search_frame(None)
-            if fmt=='JPEG':fields['attempted']=attempted
+            if fields['reuseFallback']:fields.setdefault('fallbackReason','复用方案未通过，已独立匹配')
             check(best,'保留尺寸和元数据时未找到达标方案。请调高上限或放宽下限。')
             metrics,chosen=best
             fields['method']=metrics['engine']
@@ -227,12 +242,16 @@ def solve(job,options,root,group=None,parallel=False):
         check(dest.read_bytes()==chosen,'临时结果回读失败')
         if metrics and group is not None:
             fields['batchIndex']=job['position']
-            publish=dict(metrics,index=job['position'],bytes=len(chosen),reused=fields.get('reused',False))
+            publish=dict(metrics,fallback=fields.get('reuseFallback',False),index=job['position'],bytes=len(chosen),reused=fields.get('reused',False))
         gpu_count=png_gpu.count()-gpu_start
         if gpu_count:fields['metalPasses']=gpu_count
         send(id=i,kind=kind,bytes=len(chosen),**fields)
     except Exception as e:
         reason=str(e) if isinstance(e,ValueError) else '文件损坏、无法读取或编码异常，请检查原图与剩余空间'
+        category=quality.category(reason,im,data)
+        if category:
+            fields['category']=category
+            reason=category+' · '+reason+'。请保留原件，另用普通 8 位 SDR 副本处理。'
         publish=None
         send(id=i,kind='error',reason=reason,**fields)
     finally:
@@ -286,6 +305,6 @@ if __name__=='__main__':
                     if key in ('JPEG','WEBP'):
                         return pool.submit(service.run,job,cfg,group,False)
                     return pool.submit(solve,job,cfg,root,group)
-                schedule.dispatch(queue,workers,capacity,submit)
+                schedule.dispatch(queue,workers,capacity,submit,lambda:(root/'pressure').exists())
         finally:
             service.close()

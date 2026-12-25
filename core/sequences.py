@@ -39,10 +39,10 @@ def split(queue,cfg):
 class Sequence:
     """Publish one plan before the first file's full-size encoding, then update q only."""
     named=True
-    def plan_for(self,i,im,cap,meta,position):
+    def plan_for(self,i,im,cap,meta,position,sample=None):
         preset=self.request(i)
         if preset is None:
-            preset=choose(im,cap,meta,position)
+            preset=choose(im,cap,meta,position,sample)
             self.publish(i,preset)
         return preset
 
@@ -66,13 +66,13 @@ class Sequence:
     def finish(self,i,result):
         with self.lock:
             self.pending.pop(i,None)
-            if (self.plan and result and result['engine']==self.plan['engine']
+            if (self.plan and result and not result.get("fallback") and result['engine']==self.plan['engine']
                     and result['index']>self.latest):
                 self.latest=result['index']
                 self.plan=dict(self.plan,q=result['q'])
             self.lock.notify_all()
 
-def choose(im,cap,meta,position):
+def choose(im,cap,meta,position,sample=None):
     # Only the first frame samples native detail. All other frames receive this small recipe.
     bpp=8*max(1,cap-meta)/(im.width*im.height)
     if im.format=='JPEG':
@@ -93,7 +93,7 @@ def choose(im,cap,meta,position):
         # of the net bit budget. Still bracket the limit with actual encodes.
         estimate=50+12*math.log2(bpp) if im.format=='HEIF' else 79+16*math.log(bpp)
         q=max(0,min(100,round(estimate)))
-    return dict(index=position,engine=method,q=q)
+    return dict(index=position,engine=method,q=q,sample=sample)
 
 def compress(im,data,parts,cap,recipe,progress):
     """Keep a fixed family but find a separate quality bound using this file's metadata."""

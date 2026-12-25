@@ -104,7 +104,7 @@ struct Workspace:View{
         }message:{Text("本次处理会替换当前的临时预览，已导出的照片不受影响。")}
         .alert("确认导出有损副本？",isPresented:$model.askSave){
             Button("取消",role:.cancel){};Button("选择导出位置"){model.save()}
-        }message:{Text("已选的 \(info.selected) 张中有 \(info.lossy) 张经过有损压缩。原文件不会被修改。")}
+        }message:{Text("已选的 \(info.selected) 张中有 \(info.lossy) 张经过有损压缩。原文件不会被修改。"+(model.rows.contains{$0.selected && $0.kind=="lossy" && $0.data["contentType"] as? String=="text"} ? "\n含疑似文字或表格，建议放大检查小字笔画。需要逐像素保留时请选择无损优化。":""))}
         .alert("未能处理照片",isPresented:Binding(get:{model.errorMessage != nil},set:{if !$0{model.errorMessage=nil}})){
             Button("好",role:.cancel){}
         }message:{Text(model.errorMessage ?? "")}

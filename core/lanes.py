@@ -20,11 +20,11 @@ def write(stream,value):
 class Link:
     def __init__(self,named):
         self.named=named
-    def plan_for(self,i,im,cap,meta,position):
+    def plan_for(self,i,im,cap,meta,position,sample=None):
         write(sys.stdout,dict(op='plan'))
         recipe=json.loads(sys.stdin.readline())
         if recipe is None:
-            recipe=sequences.choose(im,cap,meta,position)
+            recipe=sequences.choose(im,cap,meta,position,sample)
             write(sys.stdout,dict(op='publish',recipe=recipe))
         return recipe
     def match(self,i,signature,position,progress):
