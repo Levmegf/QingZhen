@@ -217,6 +217,7 @@ def solve(job,options,root,group=None,parallel=False):
             check(best,'保留尺寸和元数据时未找到达标方案。请调高上限或放宽下限。')
             metrics,chosen=best
             fields['method']=metrics['engine']
+            if 'backend' in metrics:fields['backend']=metrics['backend']
             if 'mean' in metrics:fields.update(score=round(metrics['mean'],1),worst=round(metrics['worst'],1))
             kind='lossy'
         progress('复核结果',96)

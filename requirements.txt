@@ -1,3 +1,2 @@
 Pillow==13.0.0
 pyjpegli==0.3.2
-pillow-heif==1.9.0

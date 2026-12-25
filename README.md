@@ -1,8 +1,14 @@
-# 轻帧 QingZhen 2.0.1 · Apple Silicon Mac
+# 轻帧 QingZhen 2.1.0 · Apple Silicon Mac
 
 在本机批量调整 JPEG、HEIC、PNG、WebP 照片。按文件大小自动匹配压缩方案，支持逐张裁剪、尺寸调整和导出前对比。
 
 **本次发布仅含源码。** 项目原创部分采用 [MIT](LICENSE)，允许商业使用和闭源再发布，须保留版权和许可声明。评分代码、依赖和编解码库另有授权条件，详见 [NOTICE](NOTICE) 和 [第三方清单](THIRD_PARTY.md)。[从源码构建](#源码构建) 前请先阅读二进制分发限制。
+
+## 原生 HEIC
+
+2.1.0 在 macOS 上使用 ImageIO 和 VideoToolbox，无需安装额外的 HEIC 插件。对符合条件的普通静态 HEVC 单图，直接在 YUV 4:2:0 下搜索体积上限，减少色彩转换。裁剪、缩放和受支持的分块图像由 ImageIO 编码。硬件可用性、图像布局和尺寸会影响实际速度。更换编码器可能改变有损输出，无法保证每张图的细节或评分与旧版相同。
+
+达标时可按原文件复制。重新编码时，保留可验证的 EXIF、XMP 和 ICC 或受支持的 nclx 配置，并检查输出格式、尺寸与体积。对于高位深、HDR、透明度、辅助图层、异常方向、特殊色彩和未识别的容器结构，无法安全重编码时将提示保留原件。构图编辑会更新 EXIF 中的尺寸，按原规则重建标准 IFD1 缩略图。
 
 ## 使用
 
@@ -133,8 +139,8 @@ JPEG 与 PNG 有多个候选时，原生 C++ 评分模块直接从最多五个�
 2. 在全新源码目录运行下列命令。锁文件仅适用于上述平台。更换依赖时请使用新的空目录，避免混入旧文件。
 
 ```bash
-uv python install 3.12
-export QF_PYTHON="$(uv python find --managed-python 3.12)"
+uv python install 3.12.14
+export QF_PYTHON="$(uv python find --managed-python 3.12.14)"
 export QF_TURBOJPEG="${QF_TURBOJPEG:-/opt/libjpeg-turbo/lib/libturbojpeg.dylib}"
 "$QF_PYTHON" -m pip install --only-binary=:all: --require-hashes --no-deps --no-compile \
     --target .build/deps -r requirements-macos-arm64.lock
@@ -142,7 +148,11 @@ export QF_TURBOJPEG="${QF_TURBOJPEG:-/opt/libjpeg-turbo/lib/libturbojpeg.dylib}"
 open .build/local/轻帧.app
 ```
 
-默认使用本机临时签名。构建会检查资源清单、第三方声明和本地签名。可用 `bash Scripts/check_release.sh .build/local/轻帧.app` 复查。HEIC 预编译依赖含 GPL 和 LGPL 组件，尚未准备二进制再分发所需的对应源码等材料。`--distribution` 会阻止发布应用包。`--notarization` 单独核验正式签名和公证。
+默认使用本机临时签名。构建会检查资源清单、第三方声明和本地签名。以下命令可制作本地 DMG。此预览版未经 Apple 公证，其他 Mac 可能拦截，GitHub 仅提供源码。正式发布应用前应完成 [Developer ID 签名和公证](https://developer.apple.com/developer-id/)，并使用 `bash Scripts/check_release.sh 应用路径 --distribution` 验证。详情见[分发范围](THIRD_PARTY.md)。
+
+```bash
+bash Scripts/preview_dmg.sh .build/local/轻帧.app .build/QingZhen-preview.dmg
+```
 
 ## 开发与回归
 
@@ -153,14 +163,15 @@ Swift 界面和预检位于 App，原生实现位于 CoreNative，编码调度�
 .venv/bin/python -m pip install -r requirements-dev.txt
 bash CoreNative/scorer.sh core/score.dylib
 bash CoreNative/metal.sh core/metal.dylib
+bash CoreNative/heic.sh core/heic.dylib
 .venv/bin/python -IB Tests/verify.py
 .venv/bin/python -IB Tests/verify_jpeg.py
 # 将照片路径替换为本机测试样本
 .venv/bin/python -IB Tests/compare_jpeg.py --strict 照片.jpg
 r=.build/local/轻帧.app/Contents/Resources
-for test in runtime crop batch series guard speed warm; do
+for test in runtime crop batch series guard speed warm heic; do
     "$r/runtime/bin/python3.12" -IB "Tests/verify_$test.py" "$r/core" || break
 done
 ```
 
-verify_speed.py 可附加 `--metal` 强制验证 GPU 路径。verify_csv.py 依次接收 Resources 目录、输出 CSV 与旧批次清单，依赖本机已有的 jobs.json、输入与旧输出。应用交互测试由 `./build.sh .build/qa qa` 编译。发布前在 Git 工作区运行 `"$QF_PYTHON" -IB Scripts/check_source.py HEAD` 检查待发布提交。参见[贡献指南](CONTRIBUTING.md)。
+原生 HEIC 和 Metal 测试需要本机媒体服务与 GPU 访问权限。verify_speed.py 可附加 `--metal` 强制验证 GPU 路径。verify_csv.py 依次接收 Resources 目录、输出 CSV 与旧批次清单，依赖本机已有的 jobs.json、输入与旧输出。应用交互测试由 `./build.sh .build/qa qa` 编译。发布前在 Git 工作区运行 `"$QF_PYTHON" -IB Scripts/check_source.py HEAD` 检查待发布提交。参见[贡献指南](CONTRIBUTING.md)。

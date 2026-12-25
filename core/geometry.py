@@ -95,4 +95,5 @@ def apply(data,im,g,parts,cap,low,fast,fields,progress,turns=0,angle=0):
     if not low<=len(trial)<=cap:return data,out,None,None,parts
     if fmt in ('PNG','WEBP'):return data,out,trial,'edited',parts
     fields['method']='HEVC' if fmt=='HEIF' else 'Turbo444'
+    if fmt=='HEIF':fields['backend']='ImageIO'
     return data,out,trial,'lossy',parts

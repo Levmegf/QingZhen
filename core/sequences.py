@@ -91,7 +91,7 @@ def choose(im,cap,meta,position,sample=None):
         method='HEVC' if im.format=='HEIF' else 'WebP'
         # Fit each codec separately. HEVC starts about 12 quality steps per doubling
         # of the net bit budget. Still bracket the limit with actual encodes.
-        estimate=50+12*math.log2(bpp) if im.format=='HEIF' else 79+16*math.log(bpp)
+        estimate=75+16*math.log(bpp) if im.format=='HEIF' else 79+16*math.log(bpp)
         q=max(0,min(100,round(estimate)))
     return dict(index=position,engine=method,q=q,sample=sample)
 

@@ -13,7 +13,7 @@ for p in sorted(root.rglob('*')):
     if p.is_symlink():raise SystemExit('Unexpected symlink: '+str(p))
     if not p.is_file():continue
     rel=p.relative_to(root)
-    if any(x.startswith(('turbojpeg.cpython','turbojpeg.dylibs','turbojpeg-0.0.','numpy','scipy')) for x in rel.parts):
+    if any(x.startswith(('turbojpeg.cpython','turbojpeg.dylibs','turbojpeg-0.0.','numpy','scipy','pillow_heif','_pillow_heif','libheif','libde265','libx265','libavif')) for x in rel.parts):
         raise SystemExit('Unexpected dependency: '+str(rel))
     rows.append(f'{rel}\t{p.stat().st_size}\t{hashlib.sha256(p.read_bytes()).hexdigest()}\n')
 data=''.join(rows)

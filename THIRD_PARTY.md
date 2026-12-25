@@ -12,7 +12,7 @@
 | App/ui/presets.json | 项目整理的上传限制事实和适用范围，每条保留来源字段 | 原始页面及平台标识的权利归原权利人。缺少正式来源的条目仅供参考 |
 | App/ui/logo.svg、App/Artwork.swift | 项目绘制的图标和插图 | SF Symbols 仅通过系统 API 按名称调用，未随仓库提供系统字体、Apple 图标或设计资源包 |
 
-随附的 GNU 协议参考文本来自 [SPDX License List v3.25.0](https://github.com/spdx/license-list-data/tree/v3.25.0/text)。这些文本用于说明下游依赖，与本项目原创代码的 MIT 授权分开。Arm SIMD 声明取自 [上游文件头](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/3a53627306233013dcec61a90f0e9ed302ea5156/simd/arm/aarch64/jccolext-neon.c)。
+Arm SIMD 声明取自 [上游文件头](https://github.com/libjpeg-turbo/libjpeg-turbo/blob/3a53627306233013dcec61a90f0e9ed302ea5156/simd/arm/aarch64/jccolext-neon.c)。
 
 ## 由构建者在本机获取的组件
 
@@ -22,14 +22,19 @@
 | [Pillow](https://pypi.org/project/pillow/13.0.0/) | 13.0.0，MIT-CMU。wheel 内含其他库 | wheel 的 licenses、METADATA、WHEEL、sboms。保留上游 CycloneDX 清单 |
 | [pyjpegli](https://pypi.org/project/pyjpegli/0.3.2/) | 0.3.2，BSD-3-Clause | licenses 中的 JPEGli、Highway、libjpeg-turbo 等上游声明 |
 | [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo/releases/tag/3.0.4) | 3.0.4，IJG、BSD-3-Clause 与 SIMD 对应的 zlib 条件 | 本机只抽取 arm64 架构并临时签名，许可与致谢见上文 |
-| [pillow-heif](https://pypi.org/project/pillow-heif/1.9.0/) | 1.9.0，源码 BSD-3-Clause，固定 macOS wheel 的 LICENSES_bundled.txt 标注 GPLv2 | runtime/Licenses/pillow_heif-1.9.0/licenses，含 LICENSE.txt 和 LICENSES_bundled.txt |
-| HEIC wheel 的原生依赖 | [libheif 1.23.7](https://github.com/strukturag/libheif/tree/v1.23.7) 和 [libde265 1.1.3](https://github.com/strukturag/libde265/tree/v1.1.3) 标注 LGPLv3，[x265 4.3](https://github.com/Multicorewareinc/x265/tree/4.3) 标注 GPLv2 | [GPLv2 原文](Licenses/GPL-2.0-only.txt)、[LGPLv3 及所援引的 GPLv3](Licenses/LGPL-3.0-only.txt)，具体版本选择以取得的源文件为准 |
+| HEIC | [Apple ImageIO](https://developer.apple.com/documentation/imageio)、[VideoToolbox](https://developer.apple.com/documentation/videotoolbox)、CoreMedia、CoreVideo、CoreGraphics | 链接 macOS 自带框架，未分发 Apple SDK 或框架副本。项目的 HEIC 桥接和容器处理代码采用 MIT |
 | 仅测试使用 | [NumPy 2.3.5](https://pypi.org/project/numpy/2.3.5/)、[SciPy 1.17.1](https://pypi.org/project/scipy/1.17.1/)、[ssimulacra2 0.3.0](https://pypi.org/project/ssimulacra2/0.3.0/) | 独立开发环境保留各自 BSD 许可与第三方声明。应用不打包这些 Python 模块 |
 
-构建后可在「帮助」面板点「开源许可」查看材料。Resources/ThirdPartyInventory.tsv 逐文件列出资源相对路径、字节数和 SHA-256，供回查实际内容。Pillow 的清单可能涵盖其他平台或可选组件。macOS 包还可能包含 WebP、SharpYUV、AVIF、TIFF、OpenJPEG、zlib-ng、PNG、FreeType、HarfBuzz、Little CMS、Brotli、XCB、Xau、lzma 等依赖。文件清单和上游 SBOM 不能代替对静态链接、适用许可和对应源码的审查。
+构建后可在「帮助」面板点「开源许可」查看材料。Resources/ThirdPartyInventory.tsv 逐文件列出资源相对路径、字节数和 SHA-256。构建工具会对 Python 标准库进行筛选、压缩与字节码缓存，精简安装依赖，并对本机应用临时签名。
+
+### 当前本机预览构建
+
+- 使用 [python-build-standalone 20260825](https://github.com/astral-sh/python-build-standalone/releases/tag/20260825) 的 arm64 CPython 3.12.14。按同一版 PGO+LTO 完整归档的 PYTHON.json 核对静态组件。完整归档 SHA-256 为 `bce7da43c65a574be0185c9cf8ae8305c44afb53f746a05e8c51415c8c621bf7`。随附 [CPython、bzip2、Expat、libffi、liblzma、libuuid、mpdecimal、OpenSSL 3 和 SQLite 的上游声明](Licenses/python-standalone)。解释器文件由 uv 安装，完整归档仅供核对材料。
+- Pillow 仅保留 _imaging 和 _webp 原生模块及其原生依赖，包含 TIFF、libjpeg-turbo、OpenJPEG、zlib-ng、XCB、Xau、liblzma、WebP、SharpYUV。wheel 的许可文本及 SBOM 随包保留，SBOM 还列出本应用未使用的模块。另附 [libjpeg-turbo 3.2.0](https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.0) 和 [zlib-ng 2.3.3](https://github.com/zlib-ng/zlib-ng/tree/2.3.3) 的[许可资料](Licenses/pillow)。
+- 2.1.0 已移除 pillow-heif、libheif、libde265 与 x265。在本机预览构建中，HEIC 通过系统 API 调用。旧版本依赖和许可见对应标签。此变更不代表对特定产品、用途或市场作出 HEVC 专利授权保证。
 
 ## 下游分发
 
-- 源码版本不含 CPython、wheel、第三方动态库、测试图片、个人导出记录或安装包。早期历史快照曾跟踪项目自身的 score.dylib 和 metal.dylib，当前标签仅包含它们的构建源码。
-- 本地构建默认保留 HEIC 处理能力。准备分发二进制前，需逐一核对实际组件、静态链接、修改、许可兼容性和适用的源代码提供义务。对需要提供对应源码或允许替换、重新链接的组件，应准备匹配的代码、补丁、构建材料和适用的安装信息。仅附下载地址、MIT 文件或签名均不足以完成这项检查。
-- 还应按目标地区与用途核实 HEVC 等编解码技术涉及的专利许可。未验证商业分发资质。本版本的二进制分发检查明确拒绝放行。Apple 签名、公证检查独立保留。
+- 当前 GitHub 发布只提供源码，不包含运行环境、第三方动态库、测试照片或安装包。早期提交曾跟踪项目自身的 score.dylib 和 metal.dylib。
+- 本机 DMG 使用临时签名，未公证。预览检查核实资源清单、许可文件、原生框架链接及被移除组件的常见特征。检查不能证明所有静态依赖或所有形式的再分发均已获得授权。
+- 更换构建环境和组件时需复核其来源、版本与实际链接内容。正式分发前应按目标市场和用途确认编解码专利及其他权利，复查实际随包声明，完成 Developer ID 签名、公证和 Gatekeeper 核验。参考 [Apple 公证文档](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)。

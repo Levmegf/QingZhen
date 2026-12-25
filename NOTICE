@@ -12,5 +12,7 @@ and tiled scoring. These changes are not endorsements by upstream authors.
 
 This software is based in part on the work of the Independent JPEG Group.
 The local build uses libjpeg-turbo. See Licenses/libjpeg-turbo for notices.
-This repository distributes source code, not a Python or codec runtime.
-THIRD_PARTY.md explains separate terms for local build inputs.
+Local previews also contain CPython and selected Pillow and pyjpegli
+components. See runtime/Licenses, runtime/Python-LICENSE.txt, Licenses
+and THIRD_PARTY.md for their respective notices and build changes.
+HEIC uses Apple system frameworks provided by macOS.

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local build only. The public release is source-only.
+# This build produces an ad-hoc signed local application.
 set -euo pipefail
 cd "$(dirname "$0")"
 out="${1:?usage: ./build.sh output-directory [release|qa]}"
@@ -24,10 +24,11 @@ mkdir "$r/ui"
 cp App/ui/logo.svg App/ui/presets.json "$r/ui/"
 cp core/*.py core/SSIMULACRA2-LICENSE "$r/core/"
 bash CoreNative/scorer.sh "$r/core/score.dylib"
+bash CoreNative/heic.sh "$r/core/heic.dylib"
 bash CoreNative/metal.sh "$r/core/metal.dylib"
 lipo "$turbo" -thin arm64 -output "$r/core/libturbojpeg.dylib"
 codesign --force --sign - "$r/core/libturbojpeg.dylib"
-cp LICENSE NOTICE README.md THIRD_PARTY.md requirements-macos-arm64.lock "$r/"
+cp LICENSE NOTICE README.md CONTRIBUTING.md THIRD_PARTY.md requirements-macos-arm64.lock "$r/"
 cp -R Licenses "$r/"
 base="${QF_RUNTIME:-$stage/base}"
 if [ -z "${QF_RUNTIME:-}" ];then

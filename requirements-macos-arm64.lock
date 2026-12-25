@@ -1,3 +1,2 @@
-pillow-heif==1.9.0 --hash=sha256:200145e0b4c88e4a56ed941302d90d24575bdcbd591cd9c71d5ee0ee5c5adbd9
 pillow==13.0.0 --hash=sha256:fc481f742ccda20e9ed760b8f978dff50f2a4e9bc253ac167fb0a05b0783ef52
 pyjpegli==0.3.2 --hash=sha256:b16508e76260c4e4239bbdaf2c9299c14629bbee9079ebfe33b2723374cb770e

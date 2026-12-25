@@ -1,8 +1,7 @@
 """Format-specific searches, keeping the original container type."""
 from engine import Image, BytesIO, check, patches, perceptual, rank
 import math,struct,zlib,png_gpu
-import pillow_heif as ph
-ph.register_heif_opener(aux_images=True,depth_images=True,decode_threads=2)
+import native_heic
 TYPES={'.png':'PNG','.jpg':'JPEG','.jpeg':'JPEG','.heic':'HEIF','.heif':'HEIF','.webp':'WEBP'}
 KEYS=('exif','icc_profile','xmp')
 
@@ -24,14 +23,22 @@ def inspect(data,im):
               (info.get('nclx_profile') or {}).get('transfer_characteristics') not in (16,18),
               '高位深、HDR、景深或附加图层无法完整保留，已停止重编码')
         check(not any(tag in data for tag in (b'jumb',b'c2pa',b'GainMap',b'hdrgm:',b'auxC',b'moov')),'HEIC 包含增益图、签名或附加内容，已跳过')
-        original=ph.open_heif(data).info
+        check(not info.get('blocked'),info.get('blocked'))
+        check(not info.get('alpha'),'HEIC 含透明度，已停止重编码')
+        nclx=info.get('nclx_profile')
+        if nclx:
+            check(nclx['color_primaries'] in (1,2) and nclx['matrix_coefficients']==6 and
+                  nclx['transfer_characteristics'] in (1,2,13) and nclx['full_range_flag'],
+                  'HEIC 色彩空间无法安全保留')
         check(info.get('original_orientation') in (None,1),'HEIC 含旋转标记，已停止重编码以保护方向信息')
-        same_info(original,info,KEYS)
+        check(im.getexif().get(274,1)==1,'HEIC 含特殊 EXIF 方向')
 
 def verify(im,out):
     check(im.format==out.format and im.size==out.size,'格式或分辨率发生变化')
     same_info(im.info,out.info,KEYS)
     if im.format=='HEIF':
+        check(not out.info.get('blocked'),out.info.get('blocked'))
+        check(out.info.get('original_orientation',1)==1 and not out.info.get('alpha'),'HEIC 方向或透明度异常')
         same_info(im.info,out.info,('bit_depth','metadata','icc_profile_type','pixel_aspect_ratio','thumbnails'))
         if im.info.get('nclx_profile'):same_info(im.info,out.info,('nclx_profile',))
     if 'A' in im.getbands() or 'A' in out.getbands() or 'transparency' in im.info:
@@ -54,7 +61,7 @@ def encode(im,q,method=4):
     options={k:im.info[k] for k in KEYS if im.info.get(k)}
     buf=BytesIO()
     if im.format=='HEIF':
-        im.save(buf,'HEIF',quality=q,enc_params={'preset':'fast'},save_nclx_profile=bool(im.info.get('nclx_profile')),**options)
+        return native_heic.encode(im,q)
     else:
         im.save(buf,'WEBP',quality=q if q is not None else 90,lossless=q is None,method=method,exact=True,**options)
     return buf.getvalue()
@@ -76,11 +83,11 @@ def predict(im,cap,points,a,b):
     heif=im.format=='HEIF'
     if not points:
         bpp=8*target/(im.width*im.height)
-        guess=50+19*math.log(bpp) if heif else 79+15*math.log(bpp)
+        guess=75+16*math.log(bpp) if heif else 79+15*math.log(bpp)
     else:
         q,n=points[-1]
         error=math.log(target/max(1,n-overhead))
-        slope=0.047 if heif else (0.070 if q>=78 else 0.024)
+        slope=(0.08 if q>=80 else 0.024) if heif else (0.070 if q>=78 else 0.024)
         if len(points)>1:
             q0,n0=points[-2]
             observed=math.log(max(1,n-overhead)/max(1,n0-overhead))/(q-q0)
@@ -90,20 +97,42 @@ def predict(im,cap,points,a,b):
 
 def search_codec(im,cap,low,progress,fast=False,initial=None):
     check(im.mode in ('RGB','RGBA'),'特殊色彩模式仅支持原样保留')
+    if im.format=='HEIF' and hasattr(im,'_heic_source'):
+        picture=None
+        try:
+            picture=native_heic.Picture(im._heic_source,im.size)
+            match=_search_codec(im,cap,low,progress,fast,initial,picture)
+            if match:
+                result=Image.open(BytesIO(match[1]))
+                verify(im,result)
+                return match
+        except (ValueError,OSError):
+            pass
+        finally:
+            if picture:picture.close()
+    return _search_codec(im,cap,low,progress,fast,initial,None)
+
+def _search_codec(im,cap,low,progress,fast,initial,picture):
     a,b,best=0,100,None
     step=0;points=[]
+    raw=im.tobytes() if im.format=='HEIF' and not picture else None
     while a<=b:
         q=predict(im,cap,points,a,b) if fast and step<4 else (a+b)//2
         if initial is not None and not step:q=initial
         progress('寻找最佳画质',min(92,22+step*10))
         step+=1
-        data=encode(im,q)
+        if picture:data=picture.encode(q)
+        elif raw:data=native_heic.encode(im,q,raw)
+        else:data=encode(im,q)
         points.append((q,len(data)))
         if len(data)<=cap:
             if len(data)>=low:best=data;quality=q
             a=q+1
         else:b=q-1
-    if best:return dict(engine='HEVC' if im.format=='HEIF' else 'WebP',q=quality),best
+    if best:
+        metrics=dict(engine='HEVC' if im.format=='HEIF' else 'WebP',q=quality)
+        if im.format=='HEIF':metrics['backend']='VideoToolbox' if picture else 'ImageIO'
+        return metrics,best
 
 def blocks(data):
     i=8

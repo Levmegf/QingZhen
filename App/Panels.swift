@@ -152,7 +152,7 @@ struct HelpPanel:View{
     }
     var body:some View{
         VStack(alignment:.leading,spacing:19){
-            HStack{Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:60,height:60);VStack(alignment:.leading){Text("轻帧").font(.title.bold());Text("版本 2.0.1 · Apple Silicon").foregroundStyle(.secondary)}}
+            HStack{Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:60,height:60);VStack(alignment:.leading){Text("轻帧").font(.title.bold());Text("版本 2.1.0 · Apple Silicon").foregroundStyle(.secondary)}}
             section("photo.on.rectangle","添加照片","⌘O 选择照片，⇧⌘O 选择文件夹。也可直接拖入工作区。支持单张 180 MB、6,500 万像素以内的 JPG、HEIC、HEIF、PNG 和 WebP。动画、HDR 和特殊附加信息可能被拦截。")
             section("slider.horizontal.3","自动识别与手动限容","自动识别会按每张原图的字节数选择 1、5 或 10 MB 上限，已达标的原样保留。手动限容可统一设定上限，或按原图体积分档。点裁剪图标可单独调整一张，也可同步到勾选或全部照片。快速匹配优先按文件名和体积分组。可在「压缩」菜单关闭分组加速、选择完整搜索或调整并行数量。自动并行会根据芯片与内存安排任务，部分 PNG 滤波会自动使用 Metal。无损优化不设上限。")
             section("rectangle.split.2x1","核对细节","点击已处理的照片，拖动分界线对比。在「裁剪与尺寸」里选择「拉水平线」，沿倾斜的边缘拖动即可校正。")

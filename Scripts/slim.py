@@ -20,7 +20,7 @@ with zipfile.ZipFile(src/archive) as old,zipfile.ZipFile(dest/archive,'w',compre
         if not i.filename.startswith(skip) and not i.filename.endswith('.pyc'):new.writestr(i.filename,old.read(i))
 
 packages={'pillow':('PIL/',),'pyjpegli':('pyjpegli.cpython-',),
-          'pillow_heif':('pillow_heif/','_pillow_heif.cpython-')}
+          }
 for line in (Path(__file__).resolve().parents[1]/'requirements.txt').read_text().splitlines():
     name,version=line.split('==')
     name=name.lower().replace('-','_')
@@ -33,6 +33,13 @@ for line in (Path(__file__).resolve().parents[1]/'requirements.txt').read_text()
             path=Path(rel)
             if path.is_absolute() or '..' in path.parts:raise SystemExit('Invalid RECORD path')
             if '__pycache__' in path.parts or path.suffix in ('.pyc','.pyi'):continue
+            # Keep the transitive Mach-O closure of _imaging and _webp only.
+            if name=='pillow' and path.suffix=='.so' and not path.name.startswith(('_imaging.', '_webp.')):
+                continue
+            if name=='pillow' and path.suffix=='.dylib' and not path.name.startswith((
+                    'libtiff.', 'libjpeg.', 'libopenjp2.', 'libz.', 'libxcb.', 'libXau.', 'liblzma.',
+                    'libwebp.', 'libwebpmux.', 'libwebpdemux.', 'libsharpyuv.')):
+                continue
             if rel.startswith(prefix):
                 target=sp/path
             elif path.parts[0]==info.name and (path.parts[1] in ('licenses','sboms','METADATA','WHEEL') or

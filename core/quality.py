@@ -26,6 +26,8 @@ def category(reason,im,data):
     if im.format=='PNG' and len(data)>24 and data[24]>8:return '高位深 PNG'
     if im.format=='HEIF':
         info=im.info
+        if '高位深' in str(info.get('blocked','')):return '高位深 HEIC'
+        if b'auxC' in data and not any(x in data for x in (b'GainMap',b'hdrgm:',b'hdrgainmap')):return '深度图或辅助图层'
         if info.get('depth_images'):return '深度图'
         if (info.get('nclx_profile') or {}).get('transfer_characteristics') in (16,18) or any(x in data for x in (b'GainMap',b'hdrgm:')):return 'HDR / 增益图'
         if info.get('bit_depth',8)>8:return '高位深 HEIC'
