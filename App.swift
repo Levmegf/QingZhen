@@ -273,6 +273,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         }
     }
     func cancel(){
+        if busy && runner==nil{cancelled=true;paused=false;return}
         if let p=runner,p.isRunning {cancelled=true;if paused{_ = signalWorker(p,SIGCONT)};_ = signalWorker(p,SIGTERM)}
     }
     func start(_ settings:Constraints,ids:[String]) {
@@ -297,7 +298,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         if settings.mode != .lossless{cfg["fullSearch"]=settings.fullSearch}
         cfg["reuse"]=settings.canReuse
         cfg["workers"]=requestedWorkers
-        latestArgs=cfg;cfg["jobs"]=entries
+        latestArgs=cfg
         cfg["ownProcessGroup"]=true
         let hw=ProcessInfo.processInfo
         cfg["memoryGB"]=Int(hw.physicalMemory >> 30)
@@ -312,6 +313,39 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         preview.folder=dir
         do {
             try fs.createDirectory(at:dir,withIntermediateDirectories:false)
+            let options=cfg
+            DispatchQueue.global(qos:.userInitiated).async {
+                var pending=[Obj]()
+                for (i,item) in entries.enumerated(){
+                    var job=item;job["position"]=i+1
+                    guard Preflight.eligible(job,options) else{pending.append(job);continue}
+                    while DispatchQueue.main.sync(execute:{self.paused && !self.cancelled}){
+                        Thread.sleep(forTimeInterval:0.05)
+                    }
+                    if DispatchQueue.main.sync(execute:{self.cancelled}){break}
+                    let result:Obj?=autoreleasepool{
+                        do{return try Preflight.copy(job,options,dir)}
+                        catch{return ["id":job["id"]!,"kind":"error","reason":"临时文件写入或复核失败"]}
+                    }
+                    if let row=result,let id=row["id"] as? String {
+                        DispatchQueue.main.async{self.enqueueRow(id,row)}
+                    }else{pending.append(job)}
+                }
+                var remaining=options
+                remaining["jobs"]=pending
+                let request=remaining,empty=pending.isEmpty
+                DispatchQueue.main.async{
+                    self.flushRows()
+                    if empty || self.cancelled {
+                        self.busy=false;self.paused=false
+                        self.event("done",self.cancelled ? "stopped":"ok")
+                    }else{self.launch(request,dir)}
+                }
+            }
+        }catch{busy=false;event("done","failed")}
+    }
+    private func launch(_ cfg:Obj,_ dir:URL){
+        do {
             try JSONSerialization.data(withJSONObject:cfg).write(to:dir.appendingPathComponent("jobs.json"))
             let p=Process();runner=p
             p.executableURL=resources.appendingPathComponent("runtime/bin/python3.12")
@@ -320,6 +354,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
             p.environment=["PATH":"/usr/bin:/bin","LANG":"en_US.UTF-8","VECLIB_MAXIMUM_THREADS":"1","OPENBLAS_NUM_THREADS":"1"]
             let pipe=Pipe();p.standardOutput=pipe
             try p.run()
+            if paused{_ = signalWorker(p,SIGSTOP)}
             DispatchQueue.global(qos:.userInitiated).async {
                 var buffer=Data()
                 while true {

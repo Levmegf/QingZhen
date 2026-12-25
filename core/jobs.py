@@ -269,7 +269,7 @@ if __name__=='__main__':
         except Exception:return (65000000,0,None)
     if len(jobs)==1:solve(jobs[0],cfg,root,parallel=True)
     else:
-        for pos,j in enumerate(jobs,1):j['position']=pos
+        for pos,j in enumerate(jobs,1):j.setdefault('position',pos)
         queue=sorted([(cost(j),j) for j in jobs],key=lambda pair:-pair[0][1])
         named=sequences.split(queue,cfg)
         groups=batch.groups([pair for pair in queue if pair[1]['id'] not in named],cfg)

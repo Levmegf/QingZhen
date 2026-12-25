@@ -31,6 +31,6 @@ if [ "$mode" == "qa" ];then
 else
     extra=(-O)
 fi
-swiftc -swift-version 5 -parse-as-library -target arm64-apple-macosx14.0 -module-cache-path "$out/modules20" App.swift Bands.swift Framing.swift Model.swift LimitSlider.swift Interface.swift Panels.swift Artwork.swift "${extra[@]}" -o "$app/MacOS/QingFrame"
+swiftc -swift-version 5 -parse-as-library -target arm64-apple-macosx14.0 -module-cache-path "$out/modules20" App.swift Preflight.swift Bands.swift Framing.swift Model.swift LimitSlider.swift Interface.swift Panels.swift Artwork.swift "${extra[@]}" -o "$app/MacOS/QingFrame"
 codesign --force --deep --sign - "$out/轻帧.app"
 codesign --verify --deep --strict "$out/轻帧.app"
