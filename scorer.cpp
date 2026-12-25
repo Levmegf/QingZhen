@@ -160,3 +160,20 @@ extern "C" int paletteIndices(const unsigned char *src, unsigned count, int chan
     }
     return 1;
 }
+
+// Inverse of EXIF display orientation and clockwise quarter turns. Map half-open
+// pixel bounds so Pillow only transposes the ROI instead of a full large frame.
+extern "C" int sourceCrop(int W,int H,int orientation,int turns,int x,int y,int w,int h,int *out){
+    if(!out || W<=0 || H<=0 || orientation<1 || orientation>8 || turns<0 || turns>3)return 0;
+    int a=orientation>=5?H:W,b=orientation>=5?W:H;
+    if(x<0 || y<0 || w<=0 || h<=0 || x>(turns%2?b:a)-w || y>(turns%2?a:b)-h)return 0;
+    int u=x,v=y,r=w,s=h;
+    if(turns==1){u=y;v=b-x-w;r=h;s=w;}
+    if(turns==2){u=a-x-w;v=b-y-h;}
+    if(turns==3){u=a-y-h;v=x;r=h;s=w;}
+    if(orientation>=5){std::swap(u,v);std::swap(r,s);}
+    if(orientation==2 || orientation==3 || orientation==7 || orientation==8)u=W-u-r;
+    if(orientation==3 || orientation==4 || orientation==6 || orientation==7)v=H-v-s;
+    out[0]=u;out[1]=v;out[2]=u+r;out[3]=v+s;
+    return u>=0 && v>=0 && out[2]<=W && out[3]<=H;
+}

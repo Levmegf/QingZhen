@@ -96,11 +96,11 @@ struct Workspace:View{
         .sheet(item:$model.framing){target in CropSheet(m:model,target:target)}
         .sheet(isPresented:$model.help){HelpPanel()}
         .sheet(item:$model.detail){d in ComparePanel(m:model,d:d)}
-        .alert("清空照片队列？",isPresented:$model.askClear){
+        .alert(model.finished && !model.exported && info.ready>0 ? "有结果未导出，仍要清空？":"清空照片队列？",isPresented:$model.askClear){
             Button("取消",role:.cancel){};Button("清空",role:.destructive){model.drop(model.rows.map(\.id))}
-        }message:{Text("未导出的临时结果将被移除。原图和已导出的照片会保留。")}
-        .alert("重新压缩这些照片？",isPresented:$model.askRerun){
-            Button("取消",role:.cancel){};Button("重新压缩"){model.run()}
+        }message:{Text("未导出的临时结果与裁剪草稿将被移除。原图和已导出的照片会保留。")}
+        .alert("有结果未导出，仍要重新压缩？",isPresented:$model.askRerun){
+            Button("取消",role:.cancel){};Button("替换未导出的结果",role:.destructive){model.run()}
         }message:{Text("本次处理会替换当前的临时预览，已导出的照片不受影响。")}
         .alert("确认导出有损副本？",isPresented:$model.askSave){
             Button("取消",role:.cancel){};Button("选择导出位置"){model.save()}
@@ -220,7 +220,11 @@ struct Inspector:View {
                         Picker("上限类型",selection:$m.settings.grouped){
                             Text("统一上限").tag(false);Text("分档上限").tag(true)
                         }.labelsHidden().pickerStyle(.segmented).padding(.top,15)
-                        if m.settings.grouped{BandSummary(m:m)}
+                        if m.settings.grouped{
+                            BandSummary(m:m)
+                            Text("证件照尺寸、文件下限和严格小于仅在统一上限下生效。")
+                                .font(.caption).foregroundStyle(.secondary).padding(.top,8)
+                        }
                         else{
                         HStack{
                             Text("单张文件上限").font(.headline);Spacer()
@@ -272,8 +276,15 @@ struct Inspector:View {
                                 Image(systemName:"chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }.padding(.horizontal,12).frame(height:43).groupSurface(cs).contentShape(Rectangle())
                         }.buttonStyle(.plain).disabled(m.rows.isEmpty).padding(.top,18).help("添加照片后，可调整当前、勾选或全部照片")
-                    }else if !m.frames.isEmpty{
-                        Text("无损优化暂不应用裁剪与尺寸设置。").foregroundStyle(.secondary).font(.caption).padding(.top,12)
+                    }else{
+                        Text("无损优化期间，构图、裁剪与尺寸设置暂不生效。").foregroundStyle(.secondary).font(.caption).padding(.top,12)
+                    }
+                    if !m.stashed.values.isEmpty && m.settings.mode != .lossless{
+                        Text("暂存草稿尚未应用，处理时将使用上一次已应用的设置。").font(.caption).foregroundStyle(.secondary).padding(.top,8)
+                    }
+                    if !m.activeFrames.isEmpty{
+                        Text("裁剪和旋转仅同步部分 EXIF 尺寸与标准 IFD1 缩略图。相机私有预览、XMP 副本及定位仍可能保留。")
+                            .font(.caption).foregroundStyle(.secondary).padding(.top,8)
                     }
                     Text("保留内容").font(.headline).padding(.top,19).padding(.bottom,9)
                     VStack(spacing:0){

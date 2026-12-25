@@ -1,9 +1,13 @@
 import Foundation
 import ImageIO
+import CryptoKit
 
 enum Preflight {
     // Conservative subset of engine.metadata. Defer unfamiliar containers and
     // markers to the full validator. Never re-serialize metadata during a copy.
+    static func digest(_ data:Data)->String{
+        Data(SHA256.hash(data:data)).base64EncodedString()
+    }
     static func jpeg(_ data:Data)->Int?{
         guard data.starts(with:[255,216]) else{return nil}
         var p=2,meta=0,scans=0
@@ -81,7 +85,7 @@ enum Preflight {
         let dest=dir.appendingPathComponent(id)
         try data.write(to:dest,options:.withoutOverwriting)
         guard try Data(contentsOf:dest,options:.mappedIfSafe)==data else{throw CocoaError(.fileReadCorruptFile)}
-        var result:Obj=["id":id,"kind":"copy","bytes":size,"width":w,"height":h,"route":"swiftCopy"]
+        var result:Obj=["id":id,"kind":"copy","bytes":size,"width":w,"height":h,"route":"swiftCopy","sourceSHA256":digest(data)]
         if let meta{result["meta"]=meta}
         if let n=(j["cap"] ?? cfg["cap"]) as? Int,n>0{result["cap"]=n}
         else{result["cap"]=NSNull()}

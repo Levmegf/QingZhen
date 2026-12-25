@@ -1,7 +1,11 @@
 """Apply the preview's exact integer crop in upright coordinates, then restore storage orientation."""
 from engine import Image, BytesIO, check, encode
 import formats
-import zlib,math,exif_edit
+import zlib,math,exif_edit,ctypes as ffi
+from pathlib import Path
+_source_crop=ffi.CDLL(str(Path(__file__).with_name('score.dylib'))).sourceCrop
+_source_crop.argtypes=[ffi.c_int]*8+[ffi.POINTER(ffi.c_int)]
+_source_crop.restype=ffi.c_int
 
 T=Image.Transpose
 ORIENT={2:T.FLIP_LEFT_RIGHT,3:T.ROTATE_180,4:T.FLIP_TOP_BOTTOM,5:T.TRANSPOSE,
@@ -18,19 +22,24 @@ def transformed(im,g,turns=0,angle=0):
     source=im
     if im.format=='PNG' and (im.mode=='P' or 'transparency' in im.info):
         source=im.convert('RGBA' if 'transparency' in im.info else 'RGB')
+    if not angle:
+        box=(ffi.c_int*4)()
+        check(all(0<=i<=65_000_000 for i in (x,y,w,h)) and
+              _source_crop(*source.size,orientation,turns,x,y,w,h,box),'裁剪区域无效')
+        source=source.crop(tuple(box))
     if orientation!=1:source=source.transpose(ORIENT[orientation])
     if turns:source=source.transpose((None,T.ROTATE_270,T.ROTATE_180,T.ROTATE_90)[turns])
     W,H=source.size
     c=math.cos(math.radians(angle));s=math.sin(math.radians(angle))
     factor=min(W/(W*c+H*abs(s)),H/(H*c+W*abs(s)))
     safeW,safeH=int(W*factor+1e-7),int(H*factor+1e-7)
-    check(0<=x<x+w<=safeW and 0<=y<y+h<=safeH,'裁剪范围超出旋转后的可用区域')
+    check(not angle or (0<=x<x+w<=safeW and 0<=y<y+h<=safeH),'裁剪范围超出旋转后的可用区域')
     if angle:
         # Inverse of the preview rotation. Sample only the requested rectangle.
         u=x-safeW/2;v=y-safeH/2
         matrix=(c,s,W/2+c*u+s*v,-s,c,H/2-s*u+c*v)
         result=source.transform((w,h),Image.Transform.AFFINE,matrix,Image.Resampling.BICUBIC)
-    else:result=source.crop((x,y,x+w,y+h))
+    else:result=source
     if result.size!=(ow,oh):result=result.resize((ow,oh),Image.Resampling.LANCZOS)
     if orientation!=1:result=result.transpose(ORIENT[{6:8,8:6}.get(orientation,orientation)])
     result.format=im.format

@@ -454,6 +454,9 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
                             while fs.fileExists(atPath:out.path){k+=1;out=base.deletingLastPathComponent().appendingPathComponent(base.deletingPathExtension().lastPathComponent+" ("+String(k)+")."+base.pathExtension)}
                             let data=try Data(contentsOf:dir.appendingPathComponent(id),options:.mappedIfSafe)
                             guard data.count==row["bytes"] as? Int else{throw CocoaError(.fileReadCorruptFile)}
+                            if let expected=row["sourceSHA256"] as? String,Preflight.digest(data) != expected{
+                                throw CocoaError(.fileReadCorruptFile)
+                            }
                             try data.write(to:out,options:.withoutOverwriting)
                             guard try Data(contentsOf:out,options:.mappedIfSafe)==data else{throw CocoaError(.fileWriteUnknown)}
                             var log=row;log["id"]=nil
@@ -478,9 +481,12 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
     }
     func windowShouldClose(_ sender:NSWindow)->Bool{
         if saving {say("请等待导出完成");return false}
-        if busy || (model.finished && !model.exported && !verified.isEmpty) {
-            let alert=NSAlert();alert.messageText=busy ? "停止本次压缩并退出？":"退出轻帧？"
-            alert.informativeText="临时预览将被清除，原始文件和已经导出的照片不受影响。"
+        let unsaved=model.finished && !model.exported && !verified.isEmpty
+        if busy || unsaved || !model.stashed.values.isEmpty || model.framing != nil {
+
+            let alert=NSAlert();alert.messageText=busy ? "停止本次压缩并退出？":unsaved ? "有结果尚未导出，仍要退出？":"退出并清除本次裁剪草稿？"
+            alert.alertStyle = .warning
+            alert.informativeText="尚未导出的结果和本次草稿将被清除。原件及已导出的照片会保留。"
             alert.addButton(withTitle:"继续使用");alert.addButton(withTitle:"退出")
             return alert.runModal() == .alertSecondButtonReturn
         }

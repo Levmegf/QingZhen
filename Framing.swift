@@ -324,11 +324,13 @@ struct CropSheet:View{
                                 Text("勾选 \(marked.count)").tag(1)
                                 Text("全部 \(m.rows.count)").tag(2)
                             }.pickerStyle(.segmented).labelsHidden()
+                            if scope != 0{
                             Button("批量应用到 \(targets.count) 张"){
                                 let previous=book,source=edit
                                 if book.sync(source,to:targets,saved:m.frames){undoSync=previous}
                             }.disabled(syncIssue != nil || preview==nil)
-                            Text(syncIssue ?? "仅同步到所选范围的草稿，点底部「应用」后生效。")
+                            }
+                            Text(syncIssue ?? (scope==0 ? "自动暂存每张调整。选「勾选」或「全部」可同步草稿。":"仅同步到所选范围的草稿，点底部「应用」后生效。"))
                                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                             Divider()
                         }
@@ -374,7 +376,7 @@ struct CropSheet:View{
                             }.monospacedDigit()
                             Toggle("不放大小图",isOn:current.noUpscale)
                         }
-                        Text("只修改副本。同步更新 EXIF 尺寸和已有缩略图。")
+                        Text("只修改副本。仅更新部分 EXIF 尺寸及标准 IFD1 缩略图，私有预览、XMP 副本和定位仍可能保留。")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                     }.textFieldStyle(.roundedBorder).padding(17)
                     .animation(reduced ? nil:.smooth(duration:0.2),value:edit.mode)

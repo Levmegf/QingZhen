@@ -163,10 +163,16 @@ func testStart(_ c:Controller) {
     step{m.showBands=false}
     step{
         let p=m.rows.first(where:{$0.name=="静物细节.jpg"}) ?? m.rows[0]
-        m.apply(example,to:[p]);m.framing=EditTarget(id:p.id)
+        m.stashed.put(example,p.id,m.frames)
+        if let second=m.rows.first(where:{$0.id != p.id}){
+            var square=Framing()
+            square.ratio="1:1";square.fraction=0.8
+            m.stashed.put(square,second.id,m.frames)
+        }
+        m.framing=EditTarget(id:p.id)
     }
     step{shot("single")}
-    step{m.framing=nil;c.applyStyle(2)}
+    step{m.framing=nil;m.stashed=CropDrafts();c.applyStyle(2)}
     let chosenNames=["静物细节.jpg","手持照片.heic","花园全景.png"]
     step{
         let group=m.rows.filter{chosenNames.contains($0.name)}
