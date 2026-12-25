@@ -1,7 +1,7 @@
 """Regression tests for native patch scoring, orientation, EXIF and thumbnail replacement."""
 from pathlib import Path
 import sys,io,struct,random,math
-sys.path.insert(0,str(Path(__file__).resolve().parent/'core'))
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'core'))
 import engine,formats,geometry,exif_edit
 from PIL import Image,ImageOps,ImageChops,ExifTags
 

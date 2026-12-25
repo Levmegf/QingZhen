@@ -1,7 +1,7 @@
 """Run on over-budget RGB JPEGs. Prints CSV, writes no image files."""
 import sys, csv
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parent/'core'))
+sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'core'))
 from engine import BASE, BytesIO, candidates, metadata, rank, read, select
 from ssimulacra2 import compute_ssimulacra2
 

@@ -18,6 +18,8 @@
 - 每张照片使用自己的原始像素和元数据。文件名相近的照片也可能是不同场景，分组时会跳过逐张画面相似度分析和多方案评分。对包含不同题材的编号照片，可取消分组加速以逐张匹配。想比较更多方案时请选择「完整搜索」。
 - 不符合命名、体积分组条件的照片仍可按上一版的画面和拍摄信息匹配。关闭分组加速、启用完整搜索、无损优化或设定文件下限会停用两种复用方式。匹配信息只在当前批次内有效。
 
+可在「压缩 → 复用前抽检画面」开启额外检查，默认关闭。取九处原始像素区域，比对颜色、边缘与平坦区域。差异大时独立匹配，保留 matchMode、reused、reuseFallback、fallbackReason、attempted 记录。抽样不能保证识别全部差异。快速匹配发现疑似文字的有损结果时会在导出确认中提示放大查看。
+
 ## 多张并行
 
 「压缩 → 同时处理」可选自动或手动限制为最多 3、4、6 张。自动模式在开始时读取活跃核心数、性能核心数、物理内存和系统发热状态，通常安排 3 到 8 张。在 8 核、16 GB 的 M3 上通常安排 6 张。照片数量、像素和内存预算可能让实际并行数更少。系统发热严重时自动模式按 3 张安排。并行上限保存在本机。
@@ -72,11 +74,11 @@ JPEG 与 PNG 的画质评分使用 NEON 双精度向量计算。普通 8 位非�
 
 ## 裁剪与尺寸
 
-1. 导入照片，点列表每行右侧的裁剪图标，或右键照片选「裁剪与尺寸」。这样打开时默认只改当前照片。从右侧设置栏打开时，多张照片默认选择全部。
-2. 「当前」仅调整画面中这张照片。「勾选」使用底部缩略图的圆形标记选择目标。点击缩略图本身可以预览同一组构图参数在不同照片上的效果。「全部」作用于目前队列里的照片。这里的选择仅决定构图和尺寸，导出勾选与它相互独立。后来添加的照片不会自动套用调整。
+1. 从列表或侧栏打开「裁剪与尺寸」。点底部缩略图可以直接切换。每张照片有自己的草稿，包含比例、取景、尺寸、旋转与拉直。带铅笔的缩略图表示有草稿。点「暂存并关闭」可稍后再编辑，草稿只保存在本次会话中，关闭程序后清除。开始压缩时只读取已应用的设置。
+2. 默认只改当前。需要复用时，先调好样片，选「勾选」并用缩略图左上角的圆圈选目标，或选「全部」，再点「批量应用到 N 张」。此操作同步草稿，可立即撤销同步。之后仍可逐张微调。同步范围和导出勾选相互独立。点击底部「应用」一次提交所有草稿并返回主窗口。若有尺寸无效会显示对应照片，可点名称定位，其他草稿不会丢失。
 3. 可按原始比例、自由裁剪、预设比例或自定义宽高比构图。拖动边或角改变大小，拖动框内移动位置。横竖箭头会互换比例，不旋转像素。准星按钮恢复当前比例的最大居中取景。批处理会按每张照片的可裁区域换算裁剪比例与相对位置，不会自动识别人物。不同照片可再单独微调。
 4. 仅改比例时可保留裁后尺寸。若只想缩放，请选原始比例并用准星恢复完整画面。支持长边、短边、宽度、高度、百分比及两种宽高模式。「适合宽高范围」按比例缩入指定外框。「指定宽高并裁剪」按目标比例裁切并输出精确像素。常用尺寸可直接选择 1024 × 768、1920 × 1080、1280 × 800 等。
-5. 「不放大小图」默认开启。精确宽高若必须放大才能实现，会提示先调整尺寸或取消限制。点击「应用到 N 张」会替换这 N 张的设置。回到主窗口再开始处理。若要撤销选定照片的构图设置，点「复位」再点应用。
+5. 「不放大小图」默认开启。精确宽高若必须放大才能实现，会提示先调整尺寸或取消限制。「放弃本张草稿」回到已应用状态。「复位」将本张恢复原图，点「应用」生效。两种操作都要确认。
 6. 「旋转与拉直」中的左右按钮每次旋转 90°。点「拉水平线」，沿画面里应当水平或竖直的边缘拖动至少 8 个屏幕点，松手即可拉直。校正以靠近的水平线或竖直线为准。可用滑条在 ±45° 内自由调节，右侧箭头每步 0.1°，双击角度归零。画布将自动裁去空白边角。批量应用时，每张照片使用同一角度，建议在底部逐张查看构图。
 7. 原始文件不变。编辑会改动副本像素。JPEG、HEIC 等格式可能需要有损重编码。裁剪、缩放或旋转后，若原图含 EXIF，更新 PixelXDimension、PixelYDimension 和已有的 ImageWidth、ImageLength。照片原有方向标签仍然保留，写入的是文件内实际存储的宽高。带有 90° 方向标记的照片，显示宽高与存储宽高互换。已有的标准 IFD1 JPEG 缩略图从新构图重建，旧缩略图所在区域被覆盖。没有 EXIF 或缩略图的照片不会凭空增加对应数据。
 8. 保留其他原有字段，包括拍摄时间、镜头、定位、相机私有数据、ICC 和 XMP。相机私有预览图与 XMP 内的尺寸副本不在同步范围内，不能用裁剪来移除隐私信息。多重预览、非 JPEG 编码的 EXIF 缩略图、方向冲突、特殊 HDR、部分 HEIC、非 RGB JPEG 或高位深 PNG 可能被拦截。
@@ -86,7 +88,7 @@ JPEG 与 PNG 的画质评分使用 NEON 双精度向量计算。普通 8 位非�
 
 ## 手动限容 · 统一上限
 
-可选 500 KB、1 MB、5 MB、10 MB，或拖动滑条选择 15 KB 至 200 MB 间的数值。滑条只显示起点和终点，保留 17 个吸附档位，方向键逐档切换。各档间距相同，便于精调小体积。输入框支持 KB、MB 和精确字节，范围可超出滑条。预设菜单保留 200 KB 等办事材料和社交平台参考值。证件照可额外指定文件下限、严格小于和宽高核对。这些限制仅在手动限容时生效。
+可选 500 KB、1 MB、5 MB、10 MB，或拖动滑条选择 15 KB 至 200 MB 间的数值。滑条只显示起点和终点，保留 17 个吸附档位，方向键逐档切换。各档间距相同，便于精调小体积。输入框支持 KB、MB 和精确字节，范围可超出滑条。预设菜单保留 200 KB 等办事材料和社交平台参考值。证件照可额外指定文件下限、严格小于和宽高核对。这些限制仅在手动限容的统一上限中生效。
 
 ## 窗口与外观
 
@@ -96,7 +98,7 @@ JPEG 与 PNG 的画质评分使用 NEON 双精度向量计算。普通 8 位非�
 
 ## 实现和边界
 
-界面使用 SwiftUI 与 AppKit，配合系统工具栏、文件面板、SF Symbols 和原生视图控件。主界面不依赖 WebKit。以独立 CPython 3.12 进程运行本地编码器，使用隔离模式，不要求用户安装 Python 或连接网络。批量时优先处理耗时较长的任务，根据处理器、内存、像素数、裁剪尺寸和文件大小控制并发，同时处理最多六张。单张不超过 1000 万像素的 JPEG 可并行比较三个独立编码方案。量化表搜索根据已编码的数据估算下一步，再在有效区间内收敛。构建时预编译常用模块，以减少每次处理的启动时间。程序在会话临时目录准备结果，正常退出清理。请预留磁盘空间。
+界面使用 SwiftUI 与 AppKit，配合系统工具栏、文件面板、SF Symbols 和原生视图控件。主界面不依赖 WebKit。以独立 CPython 3.12 进程运行本地编码器，使用隔离模式，不要求用户安装 Python 或连接网络。批量时优先处理耗时较长的任务，根据处理器、内存、像素数、裁剪尺寸和文件大小控制并发，自动最多八张，手动最多六张。单张不超过 1000 万像素的 JPEG 可并行比较三个独立编码方案。量化表搜索根据已编码的数据估算下一步，再在有效区间内收敛。构建时预编译常用模块，以减少每次处理的启动时间。程序在会话临时目录准备结果，正常退出清理。请预留磁盘空间。
 
 没有指定裁剪或缩放时，自动识别和手动限容会直接复制已达标且通过检查的文件。普通压缩保持文件格式和分辨率，先尝试无损优化。若仍超过上限，则在原始解码图上搜索有损候选。元数据计入文件体积。若未找到可验证的结果，显示原因并跳过。需要保证像素完全相同，请使用「无损优化」。
 
@@ -115,17 +117,17 @@ JPEG 与 PNG 有多个候选时，原生 C++ 评分模块直接从最多五个�
 
 以下工具评估完整搜索。要对比快速匹配与完整搜索，可在菜单中切换后对同一批图片分别处理。在源码目录中用应用内 runtime 的 bin/python3.12 运行 `-IB compare_jpeg.py 照片.jpg`，传入大于 1 MB 的普通 RGB JPEG。默认比较相同的 1 MB、500 KB 与 200 KB 上限。添加 `--strict` 后，新版改用旧版实际输出的字节数为上限。输出 CSV。复核点选自上边缘和下边缘各三处 256 × 256 像素的区域，与选方案的五个取样中心不同，小图可能有部分重叠。只评估重编码路径，已达标的目标会跳过。
 
+## 启动与保护
+
+可直接保留的照片由 Swift 后台预检并写入副本，回读一致后才标记完成。sourceSHA256 是原件摘要的 Base64 表示，导出前重新核对。对元数据不确定的文件回退完整检查。导入时预计需要编码才会预热一个隔离进程，最多等待 30 秒。系统提示内存压力时暂停追加并行任务，逐步降到单张，压力解除后恢复。超大单张仍受尺寸与体积限制。
+
 ## 源码构建
 
-本版使用 Swift 6.4、macOS 27 SDK 和 Command Line Tools 和独立的 arm64 CPython 3.12（使用 python-build-standalone 的独立可重定位发行版）。最简洁的重建方法是利用提供的应用包内置 runtime。将程序目录 Contents/Resources/runtime 复制为源码目录旁的 build/runtime，然后在源码目录执行下列命令。
+本版使用 Swift 6.4、macOS 27 SDK 和 Command Line Tools 和独立的 arm64 CPython 3.12（使用 python-build-standalone 的独立可重定位发行版）。最简洁的重建方法是利用提供的应用包内置 runtime。将程序目录 Contents/Resources/runtime 复制为源码目录旁的 build/runtime，然后App 包含 Swift 界面和预检，CoreNative 包含 C++ 与 Metal 代码，core 包含编码调度，Scripts 放置打包校验工具，Tests 放置回归用例。源码包带有适用于本机的原生模块。修改原生代码后执行 `bash CoreNative/scorer.sh core/score.dylib` 与 `bash CoreNative/metal.sh core/metal.dylib`。
 
-```sh
-bash build.sh ../build
-```
+开发用完整 Python 3.12 环境安装 requirements.txt 后运行 `python3.12 -IB Tests/verify.py` 及 `python3.12 -IB Tests/compare_jpeg.py --strict 照片.jpg`，去掉 --strict 即普通复核。运行时精简包不含这些测试用科学库。用内置 Python 执行 Tests 下的 verify_series.py、verify_batch.py、verify_speed.py、verify_guard.py、verify_crop.py、verify_runtime.py、verify_warm.py，第一参数为应用内 Resources/core 目录。verify_speed.py 可增加 --metal 强制要求 GPU。verify_csv.py 依次接收 Resources 目录、输出 CSV 与旧批次清单，需保留对应的 jobs.json、测试输入与旧输出。
 
-在源码目录执行 `bash scorer.sh core/score.dylib` 后，用内置 Python 执行 `-IB verify.py` 可复测旋转、缩略图、EXIF 和原生评分精度。运行 `bash metal.sh core/metal.dylib` 后，执行 `-IB verify_speed.py core --metal` 可复测调度、GPU 滤波和 CPU 回退。执行 `-IB verify_series.py` 可复测文件名、体积边界、并行编码及首图失效恢复。执行 `-IB verify_batch.py` 可复测相似照片识别、独立元数据、并行复用、不同模式和首张失败恢复。原生模块的算法参数和参考实现许可见 core/SSIMULACRA2-LICENSE。
-
-若未提供本地 runtime，先在独立 Python 3.12 的标准 site-packages 中安装 requirements.txt，再用该 Python 执行 pack.py 生成 runtime。构建脚本在 Apple Silicon 上生成本地签名。Tests.swift 仅用 -D QA 编译，不属于交付版本的运行逻辑。测试需要显式提供 QF_TEST_INPUT 和 QF_TEST_EXPORT 测试目录。测试仅应用于单独准备的样本副本。
+没有现成运行环境时，可在独立可重定位 Python 3.12 标准环境安装 requirements.txt，构建会自动调用 Scripts/pack.py。可用 QF_RUNTIME 指定已准备好的运行环境目录。默认构建为本机临时签名。Tests/Tests.swift 仅在 qa 构建编译，测试输入使用独立样本。Scripts/check_release.sh 支持本地检查与 --distribution 分发门禁。正式签名及公证留待发布阶段。
 
 ## 第三方项目
 
@@ -133,4 +135,4 @@ bash build.sh ../build
 - [libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo)、[TurboJPEG Python](https://github.com/Dobatymo/turbojpeg-python)、[JPEGli](https://github.com/google/jpegli)、[pyjpegli](https://github.com/Maksim-Burtsev/pyjpegli)。
 - [pillow-heif](https://github.com/bigcat88/pillow_heif)、[libheif](https://github.com/strukturag/libheif)、[x265](https://www.videolan.org/developers/x265.html)、[libde265](https://github.com/strukturag/libde265)。
 - [Pillow](https://github.com/python-pillow/Pillow)、[NumPy](https://numpy.org/)、[SciPy](https://scipy.org/)、[SSIMULACRA2 Python 实现](https://github.com/Pacidus/py-ssimulacra2)、[Python](https://www.python.org/)。
-- Python 运行环境与依赖包的原有许可见应用包 Contents/Resources/runtime 和各库的 dist-info 目录。本构建供本机试用，公开分发前需要另行审核依赖许可与 macOS 签名公证流程。
+- Python 运行环境与依赖包的原有许可见应用包 Contents/Resources/runtime 下的 Licenses 目录及 Resources/THIRD_PARTY.md。本构建供本机试用，公开分发前需要另行审核依赖许可与 macOS 签名公证流程。

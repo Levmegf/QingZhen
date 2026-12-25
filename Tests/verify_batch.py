@@ -2,7 +2,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json,subprocess,sys,random
-core=Path(sys.argv[1] if len(sys.argv)>1 else Path(__file__).parent/'core').resolve()
+core=Path(sys.argv[1] if len(sys.argv)>1 else Path(__file__).parent.parent/'core').resolve()
 sys.path.insert(0,str(core))
 from PIL import Image,ImageChops,ImageOps
 import engine,batch

@@ -2,19 +2,22 @@
 import sys,io,random,zlib
 from pathlib import Path
 from concurrent.futures import Future
-from unittest.mock import patch
-sys.path.insert(0,str(Path(sys.argv[1] if len(sys.argv)>1 else Path(__file__).parent/'core').resolve()))
+
+sys.path.insert(0,str(Path(sys.argv[1] if len(sys.argv)>1 else Path(__file__).parent.parent/'core').resolve()))
 import png_gpu,formats,schedule
 from PIL import Image
 
 def scheduler():
-    with patch.object(schedule.os,'cpu_count',return_value=12):
+    actual=schedule.os.cpu_count
+    try:
+        schedule.os.cpu_count=lambda:12
         hardware=dict(memoryGB=16,activeCPUs=8,performanceCPUs=4)
         assert schedule.limits(hardware)==(6,112000000)
         assert schedule.limits(dict(hardware,thermalPressure=True))[0]==3
         assert schedule.limits(dict(hardware,memoryGB=8))[0]==3
         assert schedule.limits(dict(hardware,workers=4))[0]==4
         assert schedule.limits(dict(memoryGB=32,performanceCPUs=8))[0]==8
+    finally:schedule.os.cpu_count=actual
     queue=[((75,12,'JPEG'),1),((70,12,'JPEG'),2),((8,6,'PNG'),3),((120,1,'WEBP'),4)]
     order=[]
     def start(key,item):

@@ -4,7 +4,7 @@ from importlib._bootstrap_external import _code_to_hash_pyc
 from pathlib import Path
 root=Path(sys.executable).resolve().parent.parent/'lib'
 archive=root/'python312.zip'
-sys.path.insert(0,str(Path(__file__).resolve().parent/'core'))
+sys.path.insert(0,str(root.parent.parent/'core'))
 import jobs
 from PIL import Image, JpegImagePlugin, WebPImagePlugin, PngImagePlugin
 from concurrent.futures import ThreadPoolExecutor
