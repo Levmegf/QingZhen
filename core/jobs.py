@@ -240,6 +240,9 @@ def solve(job,options,root,group=None,parallel=False):
 
 if __name__=='__main__':
     root=Path(sys.argv[1])
+    if '--standby' in sys.argv:
+        sys.stdin.buffer.read(1)
+        if not (root/'jobs.json').is_file():sys.exit(0)
     if '--lane' in sys.argv:
         lanes.serve(root,solve)
         sys.exit(0)

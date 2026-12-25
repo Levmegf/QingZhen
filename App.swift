@@ -36,6 +36,22 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
     var busy=false, importing=false, saving=false,ready=false,paused=false,cancelled=false
     var early=[URL]()
     var runner:Process?
+    private var warm:Worker?
+    private func retire(){
+        warm?.releaseGate();warm=nil
+    }
+    private func prepareWorker(){
+        guard warm==nil,!busy,!model.rows.isEmpty,model.settings.validation==nil else{return}
+        let settings=model.settings
+        guard model.rows.contains(where:{ p in
+            let adjusted=model.pending(p)?.changed == true
+            return settings.mode == .lossless || adjusted || settings.planned(p,adjusted:false) != "原样保留"
+        }) else{return}
+        warm=try? Worker(session.appendingPathComponent(UUID().uuidString))
+        DispatchQueue.main.asyncAfter(deadline:.now()+30){[weak self,weak worker=warm] in
+            if let worker,self?.warm === worker{self?.retire()}
+        }
+    }
     var verified=[String:Obj]()
     // Main-queue only. Coalesce progress for large imports and always drain
     // before marking the batch complete, even after a stop.
@@ -246,7 +262,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
             let batch=items,records=added,skipped=ignored
             DispatchQueue.main.async {
                 self.importing=false;self.preview.photos.merge(records){a,_ in a}
-                self.event("added",["items":batch,"skipped":skipped])
+                self.event("added",["items":batch,"skipped":skipped]);self.prepareWorker()
             }
         }
     }
@@ -257,6 +273,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
                 if let dir=preview.folder,UUID(uuidString:id) != nil{try? fs.removeItem(at:dir.appendingPathComponent(id))}
             }
         }
+        if preview.photos.isEmpty{retire()}
         syncToolbar()
     }
     // Signal only a private group owned by our live compressor, never the app's own group.
@@ -267,6 +284,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         return Darwin.kill(group==pid && group != getpgrp() ? -pid:pid,signal)==0
     }
     func pause(){
+        if busy && runner==nil {paused.toggle();event("paused",paused);return}
         if let p=runner,p.isRunning {
             let success=signalWorker(p,paused ? SIGCONT:SIGSTOP)
             if success {paused.toggle();event("paused",paused)}
@@ -293,7 +311,9 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
             }
             return job
         }
-        let dir=session.appendingPathComponent(UUID().uuidString)
+        let ready=warm
+        warm=nil
+        let dir=ready?.directory ?? session.appendingPathComponent(UUID().uuidString)
         var cfg=settings.config
         if settings.mode != .lossless{cfg["fullSearch"]=settings.fullSearch}
         cfg["reuse"]=settings.canReuse
@@ -337,23 +357,23 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
                 DispatchQueue.main.async{
                     self.flushRows()
                     if empty || self.cancelled {
+                        ready?.releaseGate()
                         self.busy=false;self.paused=false
                         self.event("done",self.cancelled ? "stopped":"ok")
-                    }else{self.launch(request,dir)}
+                    }else{self.launch(request,dir,ready)}
                 }
             }
-        }catch{busy=false;event("done","failed")}
+        }catch{ready?.releaseGate();busy=false;event("done","failed")}
     }
-    private func launch(_ cfg:Obj,_ dir:URL){
+    private func launch(_ cfg:Obj,_ dir:URL,_ ready:Worker?){
         do {
             try JSONSerialization.data(withJSONObject:cfg).write(to:dir.appendingPathComponent("jobs.json"))
-            let p=Process();runner=p
-            p.executableURL=resources.appendingPathComponent("runtime/bin/python3.12")
-            p.arguments=["-I","-B",resources.appendingPathComponent("core/jobs.py").path,dir.path]
-            p.currentDirectoryURL=dir
-            p.environment=["PATH":"/usr/bin:/bin","LANG":"en_US.UTF-8","VECLIB_MAXIMUM_THREADS":"1","OPENBLAS_NUM_THREADS":"1"]
-            let pipe=Pipe();p.standardOutput=pipe
-            try p.run()
+            let worker:Worker
+            if let ready,ready.process.isRunning{worker=ready}
+            else{worker=try Worker(dir)}
+            let p=worker.process,pipe=worker.output
+            runner=p
+            worker.releaseGate()
             if paused{_ = signalWorker(p,SIGSTOP)}
             DispatchQueue.global(qos:.userInitiated).async {
                 var buffer=Data()
@@ -377,7 +397,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
                     self.event("done",self.cancelled ? "stopped":(p.terminationStatus==0 ? "ok":"failed"))
                 }
             }
-        }catch{busy=false;runner=nil;event("done","failed")}
+        }catch{ready?.releaseGate();busy=false;runner=nil;event("done","failed")}
     }
     func save(_ d:Obj){
         guard !busy && !saving,let ids=d["ids"] as? [String],let dir=preview.folder else{return}
@@ -445,7 +465,7 @@ final class Controller:NSObject,NSApplicationDelegate,NSWindowDelegate,NSToolbar
         return .terminateNow
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool{true}
-    func applicationWillTerminate(_ note:Notification){ cancel();runner?.waitUntilExit();try? fs.removeItem(at:session) }
+    func applicationWillTerminate(_ note:Notification){ retire();cancel();runner?.waitUntilExit();try? fs.removeItem(at:session) }
 }
 @main enum Main {
     static func main(){
