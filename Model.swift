@@ -188,6 +188,7 @@ final class Model:ObservableObject {
     @Published var showTiers=false
     @Published var showBands=false
     @Published var framing:EditTarget?
+    @Published var stashed=CropDrafts()
     @Published var frames=[String:Framing]()
     var processedFrames=[String:Framing]()
     var activeFrames:[String:Framing]{settings.mode == .lossless ? [:]:frames}
@@ -279,7 +280,7 @@ final class Model:ObservableObject {
     }
     func drop(_ ids:[String]){
         guard !locked else{return}
-        for id in ids{frames.removeValue(forKey:id);processedFrames.removeValue(forKey:id)}
+        for id in ids{stashed.values[id]=nil;frames.removeValue(forKey:id);processedFrames.removeValue(forKey:id)}
         let set=Set(ids);rows.removeAll{set.contains($0.id)}
         if rows.isEmpty{finished=false;exported=false;processed=nil}
         indexRows();controller?.discard(ids)

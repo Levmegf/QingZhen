@@ -85,6 +85,39 @@ func testStart(_ c:Controller) {
     assert(portrait.plan(CGSize(width:300,height:220))==nil)
     portrait.noUpscale=false
     assert(portrait.plan(CGSize(width:300,height:220))!.label=="1200 × 1200")
+    do {
+        let photos=["A","B","C"].map{Photo(id:$0,name:$0,rel:$0,size:321,file:URL(fileURLWithPath:"/tmp"),pixels:CGSize(width:1700,height:1300))}
+        var drafts=CropDrafts(),a=Framing(),b=Framing()
+        a.ratio="4:5";a.fraction=0.64;a.x=0.13;a.y=0.77;a.angle=5.3
+        b.mode = .width;b.first="700";b.turn(1)
+        let saved=["C":b]
+        drafts.put(a,"A",saved);drafts.put(b,"B",saved)
+        assert(drafts.value("A",saved)==a && drafts.value("B",saved)==b)
+        assert(drafts.sync(a,to:[photos[2]],saved:saved))
+        assert(drafts.value("B",saved)==b && drafts.value("C",saved)==a)
+        var invalid=b;invalid.first=""
+        drafts.put(invalid,"B",saved)
+        assert(drafts.merged(saved,photos)==nil && drafts.invalid(photos)?.id=="B")
+        drafts.put(b,"B",saved);drafts.put(Framing(),"C",saved)
+        assert(drafts.merged(saved,photos)==["A":a,"B":b])
+        assert(drafts.sync(a,to:photos,saved:saved))
+        drafts.values["C"]=nil
+        assert(drafts.merged(saved,photos)==["A":a,"B":a,"C":b])
+        print("drafts switch, sync, reset, discard and atomic apply passed")
+    }
+    if env["QF_COPY"] != nil {
+        later(0.3){c.ingest([URL(fileURLWithPath:source)])}
+        wait({!m.reading && !m.rows.isEmpty}){
+            m.run()
+            wait({m.finished}){
+                assert(m.stats.ready==m.rows.count && m.rows.allSatisfy{$0.data["route"] as? String=="swiftCopy"})
+                assert(!fs.fileExists(atPath:c.preview.folder!.appendingPathComponent("jobs.json").path))
+                print("Swift copy only",m.stats.ready)
+                fflush(stdout);c.verified.removeAll();NSApp.terminate(nil)
+            }
+        }
+        return
+    }
     if env["QF_BURST"] != nil{
         later(1.1){c.ingest([URL(fileURLWithPath:source)])}
         wait({!m.reading && !m.rows.isEmpty}){

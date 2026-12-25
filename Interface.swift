@@ -268,7 +268,7 @@ struct Inspector:View {
                                 Image(systemName:"crop").font(.system(size:15,weight:.medium)).foregroundStyle(.tint)
                                 Text("裁剪与尺寸").fontWeight(.medium)
                                 Spacer()
-                                Text(m.frames.isEmpty ? "原始":String(m.frames.count)+" 张已调整").font(.callout).foregroundStyle(.secondary)
+                                Text(!m.stashed.values.isEmpty ? String(m.stashed.values.count)+" 张草稿":m.frames.isEmpty ? "原始":String(m.frames.count)+" 张已调整").font(.callout).foregroundStyle(.secondary)
                                 Image(systemName:"chevron.right").font(.caption).foregroundStyle(.tertiary)
                             }.padding(.horizontal,12).frame(height:43).groupSurface(cs).contentShape(Rectangle())
                         }.buttonStyle(.plain).disabled(m.rows.isEmpty).padding(.top,18).help("添加照片后，可调整当前、勾选或全部照片")

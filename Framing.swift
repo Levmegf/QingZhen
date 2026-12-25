@@ -222,13 +222,28 @@ struct CropSheet:View{
     @Environment(\.dismiss) var dismiss
     @Environment(\.colorScheme) var cs
     @LocalState var focus:String
-    @LocalState var edit:Framing
+    @LocalState var book:CropDrafts
+    @LocalState var undoSync:CropDrafts?
+    enum Destructive:String,Identifiable{
+        case reset="复位当前照片？",discard="放弃当前照片的草稿？"
+        var id:String{rawValue}
+    }
+    @LocalState var confirmation:Destructive?
+    var edit:Framing{
+        get{book.value(focus,m.frames)}
+        nonmutating set{undoSync=nil;book.put(newValue,focus,m.frames)}
+    }
+    var current:Binding<Framing>{
+        let id=focus
+        return Binding(get:{book.value(id,m.frames)},set:{v in
+            guard focus==id else{return}
+            undoSync=nil;book.put(v,id,m.frames)
+        })
+    }
     @LocalState var scope:Int
     @LocalState var marked:Set<String>
     @LocalState var preview:NSImage?
     @LocalState var failed=false
-    @LocalState var switchTo:String?
-    @LocalState var switching=false
     @LocalState var leveling=false
     @Environment(\.accessibilityReduceMotion) var reduced
     static let sizes=["1024 × 768","1920 × 1080","1280 × 800","1080 × 1080","1080 × 1350","1080 × 1920"]
@@ -240,8 +255,8 @@ struct CropSheet:View{
         self.m=m
         let first=target.id.isEmpty ? m.rows.first?.id ?? "":target.id
         _focus=LocalState(initialValue:first)
-        _scope=LocalState(initialValue:target.subset != nil ? 1:target.id.isEmpty && m.rows.count>1 ? 2:0)
-        _edit=LocalState(initialValue:m.frames[first] ?? Framing())
+        _scope=LocalState(initialValue:target.subset != nil ? 1:0)
+        _book=LocalState(initialValue:m.stashed)
         _marked=LocalState(initialValue:target.subset ?? [first])
     }
     var photo:Photo{m.rows[m.positions[focus] ?? 0]}
@@ -258,10 +273,10 @@ struct CropSheet:View{
     }
     func summary(_ p:Photo)->String{
         let size=p.pixels
-        guard let plan=edit.plan(size) else{return "无法输出此尺寸"}
+        guard let plan=book.value(p.id,m.frames).plan(size) else{return "无法输出此尺寸"}
         return "\(Int(size.width)) × \(Int(size.height))  →  "+plan.label+" px"
     }
-    var issue:String?{
+    var syncIssue:String?{
         if targets.isEmpty{return "请勾选要调整的照片。"}
         if let invalid=edit.invalid{return invalid}
         if let bad=targets.first(where:{edit.plan($0.pixels)==nil}){
@@ -286,7 +301,7 @@ struct CropSheet:View{
                     ZStack{
                         Color(white:0.095)
                         if let preview,photo.pixels.width>0,photo.pixels.height>0{
-                            CropCanvas(image:preview,original:photo.pixels,edit:$edit,leveling:$leveling).id(focus)
+                            CropCanvas(image:preview,original:photo.pixels,edit:current,leveling:$leveling).id(focus)
                         }else if failed || photo.pixels.width==0{
                             Text("此文件无法预览").foregroundStyle(.white)
                         }else{ProgressView().colorScheme(.dark)}
@@ -296,14 +311,27 @@ struct CropSheet:View{
                 Divider()
                 ScrollView{
                     VStack(alignment:.leading,spacing:14){
-                        Text("应用范围").font(.headline)
-                        Picker("范围",selection:$scope){
-                            Text("当前").tag(0)
-                            if m.rows.count>1{Text("勾选 \(marked.count)").tag(1);Text("全部 \(m.rows.count)").tag(2)}
-                        }.pickerStyle(.segmented).labelsHidden()
-                        Text(scope==0 ? "只修改当前照片。":scope==1 ? "勾选下方缩略图，同步这组设置。":"对本批所有照片应用相同设置。可点缩略图逐张预览。")
-                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-                        Divider()
+                        if m.rows.count>1{
+                            HStack{
+                                Text("批量应用").font(.headline)
+                                Spacer()
+                                if let previous=undoSync{
+                                    Button("撤销同步"){book=previous;undoSync=nil}.buttonStyle(.link)
+                                }
+                            }
+                            Picker("同步范围",selection:$scope){
+                                Text("当前").tag(0)
+                                Text("勾选 \(marked.count)").tag(1)
+                                Text("全部 \(m.rows.count)").tag(2)
+                            }.pickerStyle(.segmented).labelsHidden()
+                            Button("批量应用到 \(targets.count) 张"){
+                                let previous=book,source=edit
+                                if book.sync(source,to:targets,saved:m.frames){undoSync=previous}
+                            }.disabled(syncIssue != nil || preview==nil)
+                            Text(syncIssue ?? "仅同步到所选范围的草稿，点底部「应用」后生效。")
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                            Divider()
+                        }
                         rotationTools
                         Divider()
                         HStack{
@@ -312,15 +340,15 @@ struct CropSheet:View{
                             Button{edit.center()}label:{Image(systemName:"scope")}.help("最大居中裁剪").buttonStyle(.borderless)
                         }
                         HStack{
-                            Picker("比例",selection:$edit.ratio){
+                            Picker("比例",selection:Binding(get:{edit.ratio},set:{v in var f=edit;f.ratio=v;f.flip=false;f.center();edit=f})){
                                 ForEach(Framing.ratios,id:\.self){s in Text(s).tag(s)}
                             }.labelsHidden().disabled(edit.mode == .exact)
                             Button{edit.flip.toggle();edit.center()}label:{Image(systemName:"arrow.left.arrow.right")}.help("互换横竖比例").disabled(edit.free || edit.mode == .exact)
-                        }.onChange(of:edit.ratio){_,_ in edit.flip=false;edit.center()}
+                        }
                         if edit.mode == .exact{
                             Text("按指定宽高比例裁剪").font(.caption).foregroundStyle(.secondary)
                         }else if edit.ratio=="自定义"{
-                            HStack{TextField("宽",text:$edit.rw);Text("∶");TextField("高",text:$edit.rh)}
+                            HStack{TextField("宽",text:current.rw);Text("∶");TextField("高",text:current.rh)}
                         }
                         if edit.flip && edit.mode != .exact{Text("已互换横竖比例").font(.caption).foregroundStyle(.secondary)}
                         Text("拖动框内移动构图，拖动边角调整裁剪范围。").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
@@ -332,19 +360,19 @@ struct CropSheet:View{
                                 ForEach(Self.sizes,id:\.self){s in Button(s+" px"){preset(s)}}
                             }.fixedSize().menuStyle(.borderlessButton).foregroundStyle(.tint)
                         }
-                        Picker("尺寸",selection:$edit.mode){
+                        Picker("尺寸",selection:Binding(get:{edit.mode},set:{v in var f=edit;if f.mode == .exact || v == .exact{f.center()};f.mode=v;edit=f})){
                             ForEach(OutputMode.allCases,id:\.self){v in Text(v.rawValue).tag(v)}
-                        }.labelsHidden().onChange(of:edit.mode){old,new in if old == .exact || new == .exact{edit.center()}}
+                        }.labelsHidden()
                         if edit.mode != .keep{
                             HStack{
-                                if edit.mode == .percent{TextField("百分比",text:$edit.percent);Text("%")}
+                                if edit.mode == .percent{TextField("百分比",text:current.percent);Text("%")}
                                 else{
-                                    TextField("像素",text:$edit.first)
-                                    if edit.mode == .fit || edit.mode == .exact{Text("×");TextField("高",text:$edit.second)}
+                                    TextField("像素",text:current.first)
+                                    if edit.mode == .fit || edit.mode == .exact{Text("×");TextField("高",text:current.second)}
                                     Text("px")
                                 }
                             }.monospacedDigit()
-                            Toggle("不放大小图",isOn:$edit.noUpscale)
+                            Toggle("不放大小图",isOn:current.noUpscale)
                         }
                         Text("只修改副本。同步更新 EXIF 尺寸和已有缩略图。")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
@@ -356,24 +384,30 @@ struct CropSheet:View{
             }
             Divider()
             HStack(spacing:12){
-                Button("复位"){leveling=false;edit=Framing()}
-                if let issue{Text(issue).font(.caption).foregroundStyle(.red).lineLimit(2)}
-                else{Text(scope==0 ? "点击应用后，回到主窗口开始处理。":"应用后将替换目标照片的裁剪与尺寸设置。").font(.caption).foregroundStyle(.secondary)}
+                Button("复位"){confirmation = .reset}.disabled(edit==Framing())
+                Button("放弃本张草稿"){confirmation = .discard}.disabled(book.values[focus]==nil)
+                if let bad=book.invalid(m.rows){
+                    Button("检查 \(bad.name)"){focus=bad.id}.lineLimit(1).foregroundStyle(.red)
+                        .help(book.values[bad.id]?.invalid ?? "输出尺寸不可用，请检查放大限制。")
+                }else{
+                    Text("\(book.values.count) 张待应用").font(.callout).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("取消"){dismiss()}.keyboardShortcut(.cancelAction)
-                Button("应用到 \(targets.count) 张"){
-                    guard issue==nil else{return}
-                    m.apply(edit,to:targets)
-                    dismiss()
-                }.keyboardShortcut(.defaultAction).disabled(issue != nil || preview==nil)
+                Button("暂存并关闭"){m.stashed=book;dismiss()}.keyboardShortcut(.cancelAction)
+                Button("应用"){
+                    guard let all=book.merged(m.frames,m.rows) else{return}
+                    m.frames=all;m.stashed=CropDrafts();dismiss()
+                }.keyboardShortcut(.defaultAction).disabled(book.invalid(m.rows) != nil)
             }.padding(.horizontal,18).frame(height:54)
         }.frame(width:min(1060,frame.width-80,m.controller!.window.frame.width-30),height:min(705,frame.height-95,m.controller!.window.frame.height-58))
         .onAppear{load()}.onChange(of:focus){_,_ in leveling=false;load()}
-        .alert("放弃当前照片尚未应用的调整？",isPresented:$switching){
-            Button("取消",role:.cancel){}
-            Button("放弃并切换",role:.destructive){
-                if let id=switchTo{focus=id;edit=m.frames[id] ?? Framing()}
-            }
+        .interactiveDismissDisabled()
+        .alert(item:$confirmation){action in
+            Alert(title:Text(action.rawValue),message:Text(action == .reset ? "当前照片将恢复原始构图和尺寸，其他照片不变。":"恢复当前照片上一次已应用的设置。"),
+                  primaryButton:.destructive(Text(action == .reset ? "复位":"放弃")){
+                    leveling=false;undoSync=nil
+                    if action == .reset{edit=Framing()}else{book.values[focus]=nil}
+                  },secondaryButton:.cancel(Text("取消")))
         }
     }
     var rotationTools:some View{
@@ -419,12 +453,12 @@ struct CropSheet:View{
                     ForEach(m.rows){p in
                         Thumb(p:p,grid:true).frame(width:84,height:57)
                             .overlay(RoundedRectangle(cornerRadius:10).strokeBorder(focus==p.id ? Color.accentColor:.clear,lineWidth:2.5))
-                            .contentShape(Rectangle()).onTapGesture{
-                                if scope==0 && focus != p.id{
-                                    if edit != (m.frames[focus] ?? Framing()){switchTo=p.id;switching=true;return}
-                                    edit=m.frames[p.id] ?? Framing()
+                            .contentShape(Rectangle()).onTapGesture{focus=p.id}
+                            .overlay(alignment:.bottomTrailing){
+                                if book.values[p.id] != nil{
+                                    Image(systemName:"pencil.circle.fill").symbolRenderingMode(.palette)
+                                        .foregroundStyle(.white,Color.accentColor).padding(3).allowsHitTesting(false)
                                 }
-                                focus=p.id
                             }
                             .overlay(alignment:.topLeading){
                                 if scope==1{
@@ -439,7 +473,7 @@ struct CropSheet:View{
                             }.id(p.id).help(p.name+" · "+summary(p))
                     }
                 }.padding(.horizontal,12).frame(height:78)
-            }.frame(height:80).onAppear{reader.scrollTo(focus,anchor:.center)}
+            }.frame(height:80).onAppear{reader.scrollTo(focus,anchor:.center)}.onChange(of:focus){_,id in reader.scrollTo(id,anchor:.center)}
         }
     }
 }
