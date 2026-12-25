@@ -1,0 +1,358 @@
+{
+  "scope": "单张静态图片的发布体积，仅适用于标注入口。来源单位 M 和 MB 按 MB 记录，各平台字节定义可能不同。",
+  "guidance": "null 代表未知。第三方、社区反馈和历史数据只作参考。仅体积达标无法保证平台保留画质或 EXIF。无损优化后仍超限时应提示用户。",
+  "rules": [
+    {
+      "platform": "微博",
+      "channel": "图片微博",
+      "limit_mb": 20,
+      "comparison": "<",
+      "source_type": "官方",
+      "source": "https://kefu.weibo.com/faqdetail?id=12483",
+      "notes": "按客服“20M以下”保守处理，上传后仍可能压缩。"
+    },
+    {
+      "platform": "抖音",
+      "channel": "图文发布 API",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://open.douyin.com/platform/resource/docs/openapi/video-management/douyin/publish-img/publish/",
+      "notes": "最多 30 张。上传素材接口的 100M 不适用于发布。"
+    },
+    {
+      "platform": "豆瓣",
+      "channel": "个人相册及活动相册",
+      "limit_mb": 10,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.douban.com/album?app=1",
+      "notes": ""
+    },
+    {
+      "platform": "图虫",
+      "channel": "摄影作品",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://tuchong.com/help/",
+      "notes": "至少 100 万像素。帮助页可能较旧。"
+    },
+    {
+      "platform": "500px 中国",
+      "channel": "摄影作品",
+      "limit_mb": 200,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://500px.com.cn/community/support",
+      "notes": "JPEG，每次最多 30 张。"
+    },
+    {
+      "platform": "500px 国际",
+      "channel": "授权图库投稿",
+      "limit_mb": 200,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://support.500px.com/hc/en-us/articles/204700127-How-do-I-upload-photos",
+      "notes": "仅 JPEG，适用于 Licensing。"
+    },
+    {
+      "platform": "Flickr",
+      "channel": "照片",
+      "limit_mb": 200,
+      "comparison": "<=",
+      "source_type": "官方历史资料",
+      "source": "https://blog.flickr.net/?p=83796",
+      "notes": "官方博客历史值，使用前宜复核。"
+    },
+    {
+      "platform": "X",
+      "channel": "普通帖子",
+      "limit_mb": 5,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.x.com/en/using-x/posting-gifs-and-pictures",
+      "notes": ""
+    },
+    {
+      "platform": "LinkedIn",
+      "channel": "照片帖子",
+      "limit_mb": 5,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://www.linkedin.com/help/linkedin/answer/a527229/share-photos-or-videos?lang=en",
+      "notes": ""
+    },
+    {
+      "platform": "Instagram",
+      "channel": "图片发布 API",
+      "limit_mb": 8,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media",
+      "notes": "JPEG，宽度超过 1440 像素会缩小。"
+    },
+    {
+      "platform": "Facebook",
+      "channel": "公共主页照片 API",
+      "limit_mb": 10,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://developers.facebook.com/docs/graph-api/reference/page/photos/",
+      "notes": ""
+    },
+    {
+      "platform": "TikTok",
+      "channel": "照片发布 API",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://developers.tiktok.com/docs/zh-Hans/content-posting-api-media-requirements",
+      "notes": "WebP 或 JPEG。"
+    },
+    {
+      "platform": "YouTube",
+      "channel": "社区帖子",
+      "limit_mb": 16,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://support.google.com/youtube/answer/7124474?hl=en-GB",
+      "notes": ""
+    },
+    {
+      "platform": "Pinterest",
+      "channel": "网页端图片 Pin",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.pinterest.com/en/article/review-pin-specs",
+      "notes": "不适用于移动端和广告。"
+    },
+    {
+      "platform": "Tumblr",
+      "channel": "静态图片帖子",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.tumblr.com/knowledge-base/image-gif-troubleshooting/",
+      "notes": "每边小于 10000 像素，总像素小于 1 亿。"
+    },
+    {
+      "platform": "Imgur",
+      "channel": "静态图片上传",
+      "limit_mb": 50,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.imgur.com/hc/en-us/articles/26511665959579-What-files-can-I-upload-Is-there-a-size-limit",
+      "notes": "匿名上传超过 1MB、登录后超过 5MB 会有损压缩。"
+    },
+    {
+      "platform": "Imgur",
+      "channel": "桌面端评论配图",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.imgur.com/hc/en-us/articles/26516935455003-Upload-to-comments-on-desktop",
+      "notes": ""
+    },
+    {
+      "platform": "Behance",
+      "channel": "作品集图片",
+      "limit_mb": 50,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://help.behance.net/hc/en-us/articles/204484614-Guide-Formatting-Images-For-Display-On-Behance",
+      "notes": "官方建议不超过 10MB。"
+    },
+    {
+      "platform": "ArtStation",
+      "channel": "作品展示",
+      "limit_mb": 10,
+      "comparison": "<",
+      "source_type": "官方",
+      "source": "https://help.artstation.com/en/articles/16155253-how-do-i-get-the-best-quality-of-images-on-artstation",
+      "notes": "宽高均大于 400 且小于 10000 像素。"
+    },
+    {
+      "platform": "pixiv",
+      "channel": "插画投稿",
+      "limit_mb": 32,
+      "comparison": "<=",
+      "source_type": "官方",
+      "source": "https://www.pixiv.help/hc/ja/articles/235645687",
+      "notes": "插画用途。"
+    },
+    {
+      "platform": "小红书",
+      "channel": "网页端图文笔记",
+      "limit_mb": 20,
+      "comparison": "<",
+      "source_type": "第三方",
+      "source": "https://www.yunzhan365.com/basic/38233863.html",
+      "notes": "第三方手册，非官方确认。"
+    },
+    {
+      "platform": "哔哩哔哩",
+      "channel": "动态图片",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "第三方",
+      "source": "https://www.daweixi.com/8293.html",
+      "notes": "第三方参考，未获官方确认。"
+    },
+    {
+      "platform": "Reddit",
+      "channel": "图集帖子",
+      "limit_mb": 20,
+      "comparison": "<=",
+      "source_type": "社区反馈",
+      "source": "https://www.reddit.com/r/help/comments/1vdujuv/trying_to_figure_out_the_rules_for_whenhow_reddit/",
+      "notes": "用户反馈。"
+    },
+    {
+      "platform": "微信公众号",
+      "channel": "正文配图 API",
+      "limit_mb": 1,
+      "comparison": "<",
+      "source_type": "第三方",
+      "source": "https://www.hubstudio.ai/zh/resources/insights/wechat-specs-articles-channels-mini-program",
+      "notes": "二手资料，不能套用到网页编辑器。"
+    },
+    {
+      "platform": "微信公众号",
+      "channel": "图片素材库 API",
+      "limit_mb": 10,
+      "comparison": "<=",
+      "source_type": "第三方",
+      "source": "https://www.hubstudio.ai/zh/resources/insights/wechat-specs-articles-channels-mini-program",
+      "notes": "二手资料，不能套用到网页编辑器。"
+    },
+    {
+      "platform": "微信",
+      "channel": "朋友圈",
+      "limit_mb": null,
+      "comparison": null,
+      "source_type": "未核实",
+      "source": null,
+      "notes": "未核实统一上限，勿自动压缩。"
+    },
+    {
+      "platform": "快手",
+      "channel": "图文",
+      "limit_mb": null,
+      "comparison": null,
+      "source_type": "未核实",
+      "source": null,
+      "notes": "未核实统一上限，勿自动压缩。"
+    },
+    {
+      "platform": "知乎",
+      "channel": "回答配图",
+      "limit_mb": null,
+      "comparison": null,
+      "source_type": "未核实",
+      "source": null,
+      "notes": "未核实统一上限，勿自动压缩。"
+    },
+    {
+      "platform": "QQ 空间",
+      "channel": "相册",
+      "limit_mb": null,
+      "comparison": null,
+      "source_type": "未核实",
+      "source": null,
+      "notes": "未核实统一上限，勿自动压缩。"
+    },
+    {
+      "platform": "LOFTER",
+      "channel": "图片帖子",
+      "limit_mb": null,
+      "comparison": null,
+      "source_type": "未核实",
+      "source": null,
+      "notes": "未核实统一上限，勿自动压缩。"
+    }
+  ],
+  "government_note": "均为通用限容预设，不能代替具体网站要求。默认按十进制字节，严格小于时上限再减 1 字节。示例仅用于说明，未绑定任何通用预设。",
+  "presets": {
+    "1000k": {
+      "max_bytes": 1000000,
+      "name": "1 MB",
+      "min_bytes": 0
+    },
+    "500k": {
+      "max_bytes": 500000,
+      "name": "500 KB",
+      "min_bytes": 0
+    },
+    "200k": {
+      "max_bytes": 200000,
+      "name": "200 KB",
+      "min_bytes": 0
+    },
+    "100k": {
+      "max_bytes": 100000,
+      "name": "100 KB",
+      "min_bytes": 0
+    },
+    "50k": {
+      "max_bytes": 50000,
+      "name": "50 KB",
+      "min_bytes": 0
+    },
+    "45k": {
+      "max_bytes": 45000,
+      "name": "45 KB",
+      "min_bytes": 0
+    },
+    "30k": {
+      "max_bytes": 30000,
+      "name": "30 KB",
+      "min_bytes": 0
+    },
+    "20k": {
+      "max_bytes": 20000,
+      "name": "20 KB",
+      "min_bytes": 0
+    },
+    "15k": {
+      "max_bytes": 15000,
+      "name": "15 KB",
+      "min_bytes": 0
+    }
+  },
+  "examples": [
+    {
+      "name": "科技部政务服务平台用户登录操作手册 · 指定附件",
+      "formats": [
+        "jpg"
+      ],
+      "max_bytes": 1000000,
+      "source": "https://fuwu.most.gov.cn/r/cms/zwpt/web/pdf/wgrlhzq/%E7%94%A8%E6%88%B7%E7%99%BB%E5%BD%95%E6%93%8D%E4%BD%9C%E6%89%8B%E5%86%8C.pdf#page=18"
+    },
+    {
+      "name": "2024 年阳江检察机关公告 · 扫描件",
+      "formats": [
+        "jpg",
+        "jpeg",
+        "gif"
+      ],
+      "max_bytes": 500000,
+      "notes": "原件尺寸扫描。公告中的相片另限 15 KB。",
+      "source": "https://yjjc.gov.cn/yjjcy/yjgg/202404/s20240423_17513.html"
+    },
+    {
+      "name": "江门 2026 年下半年教资面试通告 · 电子照片",
+      "formats": [
+        "jpg",
+        "jpeg"
+      ],
+      "min_bytes": 20000,
+      "max_bytes": 200000,
+      "width": 150,
+      "height": 200,
+      "notes": "公告要求压缩品质系数不低于 60。编码器参数不能跨软件等同，需按网站要求另行核验。",
+      "source": "https://www.jiangmen.gov.cn/jmjyj/gkmlpt/content/3/3580/post_3580176.html"
+    }
+  ]
+}
